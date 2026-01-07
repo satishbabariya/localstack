@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Layout } from "@/components/layout/Layout";
 import { Home } from "@/pages/Home";
 import { DatabasesPage } from "@/pages/Databases";
+import DatabaseDetailsPage from "@/pages/DatabaseDetails";
 import { KVPage } from "@/pages/KV";
 import { StoragePage } from "@/pages/Storage";
 import LogsPage from "@/pages/Logs";
@@ -25,6 +26,7 @@ function App() {
                     <Route path="/" element={<Layout />}>
                         <Route index element={<Home />} />
                         <Route path="databases" element={<DatabasesPage />} />
+                        <Route path="databases/:id" element={<DatabaseDetailsPage />} />
                         <Route path="kv" element={<KVPage />} />
                         <Route path="storage" element={<StoragePage />} />
                         <Route path="logs" element={<LogsPage />} />

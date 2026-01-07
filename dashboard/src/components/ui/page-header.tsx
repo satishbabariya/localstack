@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 
 interface Breadcrumb {
@@ -17,6 +17,7 @@ interface PageHeaderProps {
     actions?: React.ReactNode;
     breadcrumbs?: Breadcrumb[];
     className?: string;
+    backUrl?: string;
 }
 
 export function PageHeader({
@@ -27,9 +28,16 @@ export function PageHeader({
     actions,
     breadcrumbs,
     className,
+    backUrl,
 }: PageHeaderProps) {
     return (
         <div className={cn("space-y-4", className)}>
+            {backUrl && (
+                <Link to={backUrl} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2">
+                    <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4" />
+                    Back
+                </Link>
+            )}
             {breadcrumbs && breadcrumbs.length > 0 && (
                 <nav className="flex items-center gap-1 text-sm">
                     {breadcrumbs.map((crumb, index) => (

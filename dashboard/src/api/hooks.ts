@@ -45,3 +45,19 @@ export function useCreateDatabase() {
         },
     });
 }
+// List Tables
+export function useTables(databaseId: string) {
+    return useQuery({
+        queryKey: ["tables", databaseId],
+        queryFn: () => dbClient.listTables({ databaseId, schema: "public" }),
+        enabled: !!databaseId,
+    });
+}
+
+// Execute Query
+export function useExecuteQuery() {
+    return useMutation({
+        mutationFn: ({ databaseId, sql }: { databaseId: string; sql: string }) =>
+            dbClient.executeQuery({ databaseId, sql }),
+    });
+}
