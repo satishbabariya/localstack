@@ -1,0 +1,50 @@
+syntax = "proto3";
+package localstack.logs.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
+
+option go_package = "github.com/localstack/localstack/gen/go/localstack/logs/v1;logsv1";
+
+service LogsService {
+  rpc QueryLogs(QueryLogsRequest) returns (QueryLogsResponse);
+  rpc StreamLogs(StreamLogsRequest) returns (stream LogEntry);
+}
+
+enum LogLevel {
+  LOG_LEVEL_UNSPECIFIED = 0;
+  LOG_LEVEL_DEBUG = 1;
+  LOG_LEVEL_INFO = 2;
+  LOG_LEVEL_WARN = 3;
+  LOG_LEVEL_ERROR = 4;
+}
+
+message LogEntry {
+  google.protobuf.Timestamp timestamp = 1;
+  string service = 2;  // "postgres", "redis", "minio", "temporal", "localstack"
+  LogLevel level = 3;
+  string message = 4;
+  map<string, string> metadata = 5;
+  optional string trace_id = 6;
+}
+
+message QueryLogsRequest {
+  optional string service = 1;
+  optional LogLevel level = 2;
+  optional google.protobuf.Duration since = 3;
+  optional string search = 4;
+  int32 limit = 5;
+  optional string cursor = 6;
+}
+
+message QueryLogsResponse {
+  repeated LogEntry logs = 1;
+  string cursor = 2;
+}
+
+message StreamLogsRequest {
+  optional string service = 1;
+  optional LogLevel level = 2;
+  optional string search = 3;
+  bool follow = 4;
+}

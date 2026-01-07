@@ -1,0 +1,86 @@
+syntax = "proto3";
+package localstack.storage.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/localstack/localstack/gen/go/localstack/storage/v1;storagev1";
+
+service StorageService {
+  rpc ListBuckets(ListBucketsRequest) returns (ListBucketsResponse);
+  rpc CreateBucket(CreateBucketRequest) returns (Bucket);
+  rpc DeleteBucket(DeleteBucketRequest) returns (DeleteBucketResponse);
+
+  rpc ListObjects(ListObjectsRequest) returns (ListObjectsResponse);
+  rpc GetObject(GetObjectRequest) returns (Object);
+  rpc GetPresignedUrl(GetPresignedUrlRequest) returns (PresignedUrl);
+  rpc DeleteObject(DeleteObjectRequest) returns (DeleteObjectResponse);
+}
+
+message Bucket {
+  string name = 1;
+  int64 object_count = 2;
+  int64 size_bytes = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message ListBucketsRequest {}
+
+message ListBucketsResponse {
+  repeated Bucket buckets = 1;
+}
+
+message CreateBucketRequest {
+  string name = 1;
+}
+
+message DeleteBucketRequest {
+  string name = 1;
+}
+
+message DeleteBucketResponse {}
+
+message ListObjectsRequest {
+  string bucket = 1;
+  string prefix = 2;
+  string cursor = 3;
+  int32 limit = 4;
+}
+
+message ListObjectsResponse {
+  repeated Object objects = 1;
+  string cursor = 2;
+}
+
+message Object {
+  string key = 1;
+  int64 size_bytes = 2;
+  string content_type = 3;
+  string etag = 4;
+  google.protobuf.Timestamp last_modified = 5;
+  map<string, string> metadata = 6;
+}
+
+message GetObjectRequest {
+  string bucket = 1;
+  string key = 2;
+}
+
+message DeleteObjectRequest {
+  string bucket = 1;
+  string key = 2;
+}
+
+message DeleteObjectResponse {}
+
+message PresignedUrl {
+  string url = 1;
+  string method = 2;  // "GET" | "PUT"
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message GetPresignedUrlRequest {
+  string bucket = 1;
+  string key = 2;
+  string method = 3;
+  int64 expires_in_seconds = 4;
+}

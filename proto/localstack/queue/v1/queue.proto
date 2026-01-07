@@ -1,0 +1,88 @@
+syntax = "proto3";
+package localstack.queue.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/localstack/localstack/gen/go/localstack/queue/v1;queuev1";
+
+service QueueService {
+  rpc ListQueues(ListQueuesRequest) returns (ListQueuesResponse);
+  rpc CreateQueue(CreateQueueRequest) returns (Queue);
+  rpc DeleteQueue(DeleteQueueRequest) returns (DeleteQueueResponse);
+
+  rpc Enqueue(EnqueueRequest) returns (Job);
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+  rpc GetJob(GetJobRequest) returns (Job);
+  rpc StreamJobs(StreamJobsRequest) returns (stream Job);
+}
+
+enum JobStatus {
+  JOB_STATUS_UNSPECIFIED = 0;
+  JOB_STATUS_PENDING = 1;
+  JOB_STATUS_RUNNING = 2;
+  JOB_STATUS_COMPLETED = 3;
+  JOB_STATUS_FAILED = 4;
+  JOB_STATUS_CANCELLED = 5;
+}
+
+message Queue {
+  string name = 1;
+  int64 pending_count = 2;
+  int64 running_count = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message ListQueuesRequest {}
+
+message ListQueuesResponse {
+  repeated Queue queues = 1;
+}
+
+message CreateQueueRequest {
+  string name = 1;
+}
+
+message DeleteQueueRequest {
+  string name = 1;
+}
+
+message DeleteQueueResponse {}
+
+message Job {
+  string id = 1;
+  string queue = 2;
+  JobStatus status = 3;
+  bytes payload = 4;
+  int32 attempts = 5;
+  optional string last_error = 6;
+  google.protobuf.Timestamp created_at = 7;
+  optional google.protobuf.Timestamp completed_at = 8;
+}
+
+message EnqueueRequest {
+  string queue = 1;
+  bytes payload = 2;
+  optional int64 delay_seconds = 3;
+}
+
+message ListJobsRequest {
+  string queue = 1;
+  JobStatus status = 2;
+  int32 limit = 3;
+  string cursor = 4;
+}
+
+message ListJobsResponse {
+  repeated Job jobs = 1;
+  string cursor = 2;
+}
+
+message GetJobRequest {
+  string queue = 1;
+  string id = 2;
+}
+
+message StreamJobsRequest {
+  string queue = 1;
+  bool watch_new = 2;
+}

@@ -1,0 +1,75 @@
+syntax = "proto3";
+package localstack.services.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/localstack/localstack/gen/go/localstack/services/v1;servicesv1";
+
+service ServiceRegistry {
+  rpc ListServices(ListServicesRequest) returns (ListServicesResponse);
+  rpc RegisterService(RegisterServiceRequest) returns (Service);
+  rpc GetService(GetServiceRequest) returns (Service);
+  rpc DeregisterService(DeregisterServiceRequest) returns (DeregisterServiceResponse);
+
+  rpc GetHealth(GetHealthRequest) returns (HealthStatus);
+  rpc StreamHealth(StreamHealthRequest) returns (stream HealthStatus);
+}
+
+enum ServiceStatus {
+  SERVICE_STATUS_UNSPECIFIED = 0;
+  SERVICE_STATUS_HEALTHY = 1;
+  SERVICE_STATUS_UNHEALTHY = 2;
+  SERVICE_STATUS_UNKNOWN = 3;
+}
+
+message Service {
+  string name = 1;
+  string url = 2;
+  HealthCheck health_check = 3;
+  map<string, string> metadata = 4;
+  ServiceStatus status = 5;
+  google.protobuf.Timestamp registered_at = 6;
+}
+
+message HealthCheck {
+  string endpoint = 1;
+  int32 interval_seconds = 2;
+  int32 timeout_seconds = 3;
+}
+
+message HealthStatus {
+  string service = 1;
+  ServiceStatus status = 2;
+  optional string message = 3;
+  int64 latency_ms = 4;
+  google.protobuf.Timestamp checked_at = 5;
+}
+
+message ListServicesRequest {}
+
+message ListServicesResponse {
+  repeated Service services = 1;
+}
+
+message RegisterServiceRequest {
+  Service service = 1;
+}
+
+message GetServiceRequest {
+  string name = 1;
+}
+
+message DeregisterServiceRequest {
+  string name = 1;
+}
+
+message DeregisterServiceResponse {}
+
+message GetHealthRequest {
+  string name = 1;
+}
+
+message StreamHealthRequest {
+  string name = 1;
+  bool follow = 2;
+}

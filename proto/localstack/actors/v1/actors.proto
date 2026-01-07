@@ -1,0 +1,100 @@
+syntax = "proto3";
+package localstack.actors.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/localstack/localstack/gen/go/localstack/actors/v1;actorsv1";
+
+service ActorService {
+  rpc ListActorClasses(ListActorClassesRequest) returns (ListActorClassesResponse);
+  rpc ListActors(ListActorsRequest) returns (ListActorsResponse);
+  rpc GetActor(GetActorRequest) returns (Actor);
+  rpc DeleteActor(DeleteActorRequest) returns (DeleteActorResponse);
+
+  rpc GetState(GetStateRequest) returns (GetStateResponse);
+  rpc SetState(SetStateRequest) returns (SetStateResponse);
+  rpc DeleteState(DeleteStateRequest) returns (DeleteStateResponse);
+
+  rpc Invoke(InvokeRequest) returns (InvokeResponse);
+}
+
+message Actor {
+  string id = 1;
+  string class = 2;
+  int64 state_size_bytes = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp last_accessed_at = 5;
+}
+
+message ListActorClassesRequest {}
+
+message ListActorClassesResponse {
+  repeated string classes = 1;
+}
+
+message ListActorsRequest {
+  string class = 1;
+  string cursor = 2;
+  int32 limit = 3;
+}
+
+message ListActorsResponse {
+  repeated Actor actors = 1;
+  string cursor = 2;
+}
+
+message GetActorRequest {
+  string class = 1;
+  string actor_id = 2;
+}
+
+message DeleteActorRequest {
+  string class = 1;
+  string actor_id = 2;
+}
+
+message DeleteActorResponse {}
+
+message StateEntry {
+  string key = 1;
+  bytes value = 2;
+  google.protobuf.Timestamp updated_at = 3;
+}
+
+message GetStateRequest {
+  string class = 1;
+  string actor_id = 2;
+  optional string key = 3;  // If empty, returns all state
+}
+
+message GetStateResponse {
+  repeated StateEntry entries = 1;
+}
+
+message SetStateRequest {
+  string class = 1;
+  string actor_id = 2;
+  repeated StateEntry entries = 3;
+}
+
+message SetStateResponse {}
+
+message DeleteStateRequest {
+  string class = 1;
+  string actor_id = 2;
+  string key = 3;
+}
+
+message DeleteStateResponse {}
+
+message InvokeRequest {
+  string class = 1;
+  string actor_id = 2;
+  string method = 3;
+  bytes payload = 4;
+}
+
+message InvokeResponse {
+  bytes result = 1;
+  int64 duration_ms = 2;
+}

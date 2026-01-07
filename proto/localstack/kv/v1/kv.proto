@@ -1,0 +1,81 @@
+syntax = "proto3";
+package localstack.kv.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/localstack/localstack/gen/go/localstack/kv/v1;kvv1";
+
+service KVService {
+  rpc ListNamespaces(ListNamespacesRequest) returns (ListNamespacesResponse);
+  rpc CreateNamespace(CreateNamespaceRequest) returns (Namespace);
+  rpc DeleteNamespace(DeleteNamespaceRequest) returns (DeleteNamespaceResponse);
+
+  rpc ListKeys(ListKeysRequest) returns (ListKeysResponse);
+  rpc GetKey(GetKeyRequest) returns (KeyValue);
+  rpc SetKey(SetKeyRequest) returns (KeyValue);
+  rpc DeleteKey(DeleteKeyRequest) returns (DeleteKeyResponse);
+}
+
+message Namespace {
+  string name = 1;
+  string provider = 2;  // "redis" | "memory"
+  int64 key_count = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message ListNamespacesRequest {}
+
+message ListNamespacesResponse {
+  repeated Namespace namespaces = 1;
+}
+
+message CreateNamespaceRequest {
+  string name = 1;
+  string provider = 2;
+}
+
+message DeleteNamespaceRequest {
+  string name = 1;
+}
+
+message DeleteNamespaceResponse {}
+
+message ListKeysRequest {
+  string namespace = 1;
+  string prefix = 2;
+  string cursor = 3;
+  int32 limit = 4;
+}
+
+message ListKeysResponse {
+  repeated string keys = 1;
+  string cursor = 2;
+}
+
+message KeyValue {
+  string key = 1;
+  bytes value = 2;
+  string content_type = 3;  // "application/json", "text/plain", etc.
+  optional int64 ttl_seconds = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+message GetKeyRequest {
+  string namespace = 1;
+  string key = 2;
+}
+
+message SetKeyRequest {
+  string namespace = 1;
+  string key = 2;
+  bytes value = 3;
+  string content_type = 4;
+  optional int64 ttl_seconds = 5;
+}
+
+message DeleteKeyRequest {
+  string namespace = 1;
+  string key = 2;
+}
+
+message DeleteKeyResponse {}

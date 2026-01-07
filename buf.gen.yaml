@@ -1,0 +1,14 @@
+version: v1
+plugins:
+  - plugin: go
+    out: gen/go
+    opt: module=github.com/localstack/localstack/gen/go
+  - plugin: connect-go
+    out: gen/go
+    opt: module=github.com/localstack/localstack/gen/go
+  - plugin: es
+    out: dashboard/src/api/gen
+    opt: target=ts
+  - plugin: connect-es
+    out: dashboard/src/api/gen
+    opt: target=ts
