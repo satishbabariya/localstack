@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { createPromiseClient } from "@connectrpc/connect";
 import { transport } from "./transport";
 import { DatabaseService, TableDataService } from "./gen/proto/localstack/database/v1/database_connect";
@@ -289,8 +290,27 @@ export type SystemStatus = {
     minio: ProviderStatus;
 };
 
-// Get System Status
+// Get System Status (Streaming via SSE)
 export function useSystemStatus() {
+    const queryClient = useQueryClient();
+
+    useEffect(() => {
+        const eventSource = new EventSource("http://localhost:8080/status/stream");
+
+        eventSource.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                queryClient.setQueryData(["status"], data);
+            } catch (err) {
+                console.error("Failed to parse status event", err);
+            }
+        };
+
+        return () => {
+            eventSource.close();
+        };
+    }, [queryClient]);
+
     return useQuery({
         queryKey: ["status"],
         queryFn: async (): Promise<SystemStatus> => {
@@ -300,6 +320,9 @@ export function useSystemStatus() {
             }
             return res.json();
         },
-        refetchInterval: 5000,
+        // Disable automatic refetching since we rely on SSE
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        staleTime: Infinity,
     });
 }

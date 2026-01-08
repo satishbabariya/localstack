@@ -106,24 +106,60 @@ func run() error {
 		fmt.Fprintln(w, "OK")
 	})
 
-	// Status endpoint returns available providers
-	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		status := map[string]interface{}{
+	// Helper functions to get status map
+	getStatus := func() map[string]interface{} {
+		return map[string]interface{}{
 			"postgres": map[string]interface{}{
 				"enabled":   cfg.Postgres.Enabled,
-				"connected": containsProvider(initializedProviders, "postgres"),
+				"connected": checkProviderConnection(initializedProviders, "postgres", context.Background()),
 			},
 			"redis": map[string]interface{}{
 				"enabled":   cfg.Redis.Enabled,
-				"connected": containsProvider(initializedProviders, "redis"),
+				"connected": checkProviderConnection(initializedProviders, "redis", context.Background()),
 			},
 			"minio": map[string]interface{}{
 				"enabled":   cfg.MinIO.Enabled,
-				"connected": containsProvider(initializedProviders, "minio"),
+				"connected": checkProviderConnection(initializedProviders, "minio", context.Background()),
 			},
 		}
-		_ = json.NewEncoder(w).Encode(status)
+	}
+
+	// Status endpoint returns available providers (polling)
+	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(getStatus())
+	})
+
+	// Status stream (SSE)
+	mux.HandleFunc("/status/stream", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Connection", "keep-alive")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+
+		ticker := time.NewTicker(2 * time.Second)
+		defer ticker.Stop()
+
+		// Send initial status
+		initBytes, _ := json.Marshal(getStatus())
+		fmt.Fprintf(w, "data: %s\n\n", initBytes)
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+
+		for {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-ticker.C:
+				status := getStatus()
+				bytes, _ := json.Marshal(status)
+				fmt.Fprintf(w, "data: %s\n\n", bytes)
+				if f, ok := w.(http.Flusher); ok {
+					f.Flush()
+				}
+			}
+		}
 	})
 
 	corsHandler := cors.New(cors.Options{
@@ -166,11 +202,18 @@ func run() error {
 	return nil
 }
 
-// containsProvider checks if a provider with the given name is in the list
-func containsProvider(providers []provider.Provider, name string) bool {
+// checkProviderConnection checks if a provider with the given name is healthy
+func checkProviderConnection(providers []provider.Provider, name string, ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+
 	for _, p := range providers {
 		if p.Name() == name {
-			return true
+			status, err := p.Health(ctx)
+			if err != nil {
+				return false
+			}
+			return status.Status == provider.StatusHealthy
 		}
 	}
 	return false

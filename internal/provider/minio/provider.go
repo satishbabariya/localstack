@@ -61,6 +61,11 @@ func (p *MinioProvider) Health(ctx context.Context) (*provider.HealthStatus, err
 	if p.client == nil {
 		return &provider.HealthStatus{Status: provider.StatusUnhealthy}, nil
 	}
+	// Perform a real check
+	_, err := p.client.ListBuckets(ctx)
+	if err != nil {
+		return &provider.HealthStatus{Status: provider.StatusUnhealthy, Message: err.Error()}, nil
+	}
 	return &provider.HealthStatus{Status: provider.StatusHealthy}, nil
 }
 
