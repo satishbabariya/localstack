@@ -187,6 +187,35 @@ export function useDeleteRows() {
     });
 }
 
+// Generate Dummy Data
+export function useGenerateDummyData() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ databaseId, table, count, columnGenerators }: { databaseId: string; table: string; count: number; columnGenerators?: Record<string, string> }) =>
+            tableClient.generateDummyData({ databaseId, table, count, columnGenerators }),
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["rows", variables.databaseId, variables.table] });
+        },
+    });
+}
+
+// Get Autocomplete
+export function useGetAutocomplete(databaseId: string) {
+    return useQuery({
+        queryKey: ["autocomplete", databaseId],
+        queryFn: () => tableClient.getAutocomplete({ databaseId }),
+        enabled: !!databaseId,
+    });
+}
+
+// Explain Query
+export function useExplainQuery() {
+    return useMutation({
+        mutationFn: ({ databaseId, sql }: { databaseId: string; sql: string }) =>
+            tableClient.explainQuery({ databaseId, sql }),
+    });
+}
+
 // ==================== Storage Hooks ====================
 
 // List Objects in a bucket
