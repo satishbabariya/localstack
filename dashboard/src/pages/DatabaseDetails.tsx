@@ -55,6 +55,7 @@ export default function DatabaseDetailsPage() {
         key: col,
         header: col,
         render: (val: any) => {
+            if (val === undefined || val === null) return <span className="text-muted-foreground italic">null</span>;
             // Handle structured values from protobuf
             if (val && typeof val === 'object') {
                 if (val.kindCase === 'stringValue') return val.stringValue;

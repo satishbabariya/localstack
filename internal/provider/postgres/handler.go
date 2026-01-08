@@ -203,6 +203,10 @@ func (p *PostgresProvider) ExecuteQuery(ctx context.Context, req *connect.Reques
 
 		rowMap := make(map[string]*structpb.Value)
 		for i, v := range values {
+			if v == nil {
+				// Omit nil values from the map to avoid "map value null" JSON decoding errors in frontend
+				continue
+			}
 			sv, err := structpb.NewValue(v)
 			if err != nil {
 				// Fallback to string representation if direct conversion fails
@@ -255,6 +259,10 @@ func (p *PostgresProvider) ListRows(ctx context.Context, req *connect.Request[da
 
 		rowMap := make(map[string]*structpb.Value)
 		for i, v := range values {
+			if v == nil {
+				// Omit nil values from the map to avoid "map value null" JSON decoding errors
+				continue
+			}
 			sv, err := structpb.NewValue(v)
 			if err != nil {
 				sv = structpb.NewStringValue(fmt.Sprintf("%v", v))
