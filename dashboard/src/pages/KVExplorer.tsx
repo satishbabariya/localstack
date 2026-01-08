@@ -111,7 +111,7 @@ export function KVExplorer() {
                     icon={HardDriveIcon}
                     iconColor="text-orange-500"
                     title="KV Namespaces"
-                    description="Manage your Workers KV key-value storage"
+                    description="Manage your LocalStack KV key-value storage"
                 />
                 <EmptyState
                     icon={HardDriveIcon}
@@ -131,7 +131,7 @@ export function KVExplorer() {
                     icon={HardDriveIcon}
                     iconColor="text-orange-500"
                     title="KV Namespaces"
-                    description="Manage your Workers KV key-value storage"
+                    description="Manage your LocalStack KV key-value storage"
                     actions={
                         selectedNs && (
                             <Button size="sm" onClick={() => setShowAddForm(true)}>
@@ -172,24 +172,24 @@ export function KVExplorer() {
                         <div className="p-2 space-y-1">
                             {namespaces.map((ns) => (
                                 <button
-                                    key={ns.binding || ns.name} // Adjust based on Protobuf field
+                                    key={ns.name}
                                     onClick={() => {
-                                        setSelectedNs(ns.name || ns.binding);
+                                        setSelectedNs(ns.name);
                                         setSelectedKey(null);
                                     }}
                                     className={cn(
                                         "w-full text-left px-3 py-2 rounded-md text-sm flex items-center gap-2 transition-colors",
-                                        (selectedNs === ns.name || selectedNs === ns.binding)
+                                        (selectedNs === ns.name)
                                             ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
                                             : "text-muted-foreground hover:bg-muted hover:text-foreground"
                                     )}
                                 >
                                     <HugeiconsIcon
                                         icon={HardDriveIcon}
-                                        className={cn("size-4", (selectedNs === ns.name || selectedNs === ns.binding) && "text-orange-500")}
+                                        className={cn("size-4", (selectedNs === ns.name) && "text-orange-500")}
                                         strokeWidth={2}
                                     />
-                                    {ns.name || ns.binding}
+                                    {ns.name}
                                 </button>
                             ))}
                         </div>
