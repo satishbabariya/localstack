@@ -97,12 +97,13 @@ func run() error {
 		slog.Warn("No providers were successfully initialized")
 	}
 
-	// Logs provider aggregates others
-	logsProvider := logs.New(initializedProviders)
+	// Aggregated Logs Provider (must be initialized last to wrap others)
+	logsProvider := logs.New(initializedProviders, cfg)
 	if err := logsProvider.Init(ctx); err != nil {
 		slog.Warn("Failed to init logs provider", "error", err)
 	} else {
 		mgr.Register(logsProvider)
+		initializedProviders = append(initializedProviders, logsProvider)
 	}
 
 	mux := http.NewServeMux()
@@ -247,6 +248,12 @@ type responseWriter struct {
 func (w *responseWriter) WriteHeader(code int) {
 	w.code = code
 	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *responseWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
 }
 
 // checkProviderConnection checks if a provider with the given name is healthy

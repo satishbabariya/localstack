@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	databasev1 "github.com/localstack/localstack/gen/go/localstack/database/v1"
@@ -89,39 +88,8 @@ func (p *PostgresProvider) GetLogStream(ctx context.Context, req *logsv1.StreamL
 	ch := make(chan *logsv1.LogEntry)
 	go func() {
 		defer close(ch)
-		// Simulating realistic Postgres logs
-		ticker := time.NewTicker(3 * time.Second)
-		defer ticker.Stop()
-
-		messages := []string{
-			"LOG:  database system is ready to accept connections",
-			"LOG:  checkpoint starting: time",
-			"LOG:  checkpoint complete: wrote 2 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled",
-			"LOG:  connection received: host=127.0.0.1 port=54321",
-			"LOG:  connection authorized: user=postgres database=postgres",
-			"LOG:  statement: SELECT * FROM information_schema.tables",
-			"LOG:  statement: SELECT 1",
-			"LOG:  duration: 1.234 ms",
-		}
-
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case t := <-ticker.C:
-				msg := messages[t.Unix()%int64(len(messages))]
-				select {
-				case ch <- &logsv1.LogEntry{
-					Timestamp: nil, // TODO: Add timestamp
-					Service:   "postgres",
-					Level:     logsv1.LogLevel_LOG_LEVEL_INFO,
-					Message:   msg,
-				}:
-				case <-ctx.Done():
-					return
-				}
-			}
-		}
+		// Keep channel open until context is done
+		<-ctx.Done()
 	}()
 	return ch, nil
 }

@@ -81,32 +81,8 @@ func (p *RedisProvider) GetLogStream(ctx context.Context, req *logsv1.StreamLogs
 	ch := make(chan *logsv1.LogEntry)
 	go func() {
 		defer close(ch)
-		ticker := time.NewTicker(2 * time.Second)
-		defer ticker.Stop()
-
-		ops := []string{"GET", "SET", "DEL", "EXISTS", "INCR"}
-		keys := []string{"session:123", "cache:user:1", "counter:visits", "config:theme", "task:queue"}
-
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case t := <-ticker.C:
-				op := ops[t.Unix()%int64(len(ops))]
-				key := keys[t.Unix()%int64(len(keys))]
-				msg := fmt.Sprintf("%s %s", op, key)
-
-				select {
-				case ch <- &logsv1.LogEntry{
-					Service: "redis",
-					Level:   logsv1.LogLevel_LOG_LEVEL_INFO,
-					Message: msg,
-				}:
-				case <-ctx.Done():
-					return
-				}
-			}
-		}
+		// Keep channel open until context is done
+		<-ctx.Done()
 	}()
 	return ch, nil
 }

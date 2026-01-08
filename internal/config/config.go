@@ -15,6 +15,7 @@ type Config struct {
 	Postgres PostgresConfig `yaml:"postgres"`
 	Redis    RedisConfig    `yaml:"redis"`
 	MinIO    MinIOConfig    `yaml:"minio"`
+	Logs     LogsConfig     `yaml:"logs"`
 }
 
 // ServerConfig contains server-related settings
@@ -27,6 +28,24 @@ type ServerConfig struct {
 // CORSConfig contains CORS settings
 type CORSConfig struct {
 	AllowedOrigins []string `yaml:"allowed_origins"`
+}
+
+// LogsConfig contains log source settings
+type LogsConfig struct {
+	Files  []FileLogConfig   `yaml:"files"`
+	Docker []DockerLogConfig `yaml:"docker"`
+}
+
+// FileLogConfig contains file tailing settings
+type FileLogConfig struct {
+	Path  string `yaml:"path"`
+	Label string `yaml:"label"`
+}
+
+// DockerLogConfig contains docker log settings
+type DockerLogConfig struct {
+	Container string `yaml:"container"`
+	Label     string `yaml:"label"`
 }
 
 // PostgresConfig contains PostgreSQL connection settings

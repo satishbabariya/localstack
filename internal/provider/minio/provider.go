@@ -77,34 +77,8 @@ func (p *MinioProvider) GetLogStream(ctx context.Context, req *logsv1.StreamLogs
 	ch := make(chan *logsv1.LogEntry)
 	go func() {
 		defer close(ch)
-		ticker := time.NewTicker(4 * time.Second)
-		defer ticker.Stop()
-
-		ops := []string{"PUT", "GET", "HEAD", "DELETE"}
-		buckets := []string{"assets", "documents", "logs", "backups"}
-
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case t := <-ticker.C:
-				op := ops[t.Unix()%int64(len(ops))]
-				bucket := buckets[t.Unix()%int64(len(buckets))]
-				file := fmt.Sprintf("file_%d.png", t.Unix()%100)
-
-				msg := fmt.Sprintf("s3.request: %s /%s/%s 200 OK", op, bucket, file)
-
-				select {
-				case ch <- &logsv1.LogEntry{
-					Service: "minio",
-					Level:   logsv1.LogLevel_LOG_LEVEL_INFO,
-					Message: msg,
-				}:
-				case <-ctx.Done():
-					return
-				}
-			}
-		}
+		// Keep channel open until context is done
+		<-ctx.Done()
 	}()
 	return ch, nil
 }

@@ -43,3 +43,12 @@ minio:
   secret_key: "minioadmin"
   use_ssl: false
   region: "us-east-1"
+
+logs:
+  files:
+    - path: "/var/log/system.log"
+      label: "system"
+  docker:
+    - container: "my-postgres-container"
+      label: "postgres"
+

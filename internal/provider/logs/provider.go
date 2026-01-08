@@ -1,25 +1,31 @@
 package logs
 
 import (
+	"bufio"
 	"context"
 	"log/slog"
 	"net/http"
+	"os/exec"
 	"sync"
 
 	connect "connectrpc.com/connect"
 	logsv1 "github.com/localstack/localstack/gen/go/localstack/logs/v1"
 	"github.com/localstack/localstack/gen/go/localstack/logs/v1/logsv1connect"
+	"github.com/localstack/localstack/internal/config"
 	"github.com/localstack/localstack/internal/provider"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type LogsProvider struct {
 	mu        sync.RWMutex
 	providers []provider.Provider
+	cfg       *config.Config
 }
 
-func New(providers []provider.Provider) *LogsProvider {
+func New(providers []provider.Provider, cfg *config.Config) *LogsProvider {
 	return &LogsProvider{
 		providers: providers,
+		cfg:       cfg,
 	}
 }
 
@@ -68,11 +74,13 @@ func (p *LogsProvider) streamAggregated(ctx context.Context, req *logsv1.StreamL
 	slog.Info("StreamLogs started", "follow", req.Follow)
 	defer slog.Info("StreamLogs finished")
 
-	// Aggregate logs from all providers
+	// Aggregate logs from all providers and configured sources
 	var wg sync.WaitGroup
 	combined := make(chan *logsv1.LogEntry)
 
 	count := 0
+
+	// 1. Providers
 	for _, pr := range p.providers {
 		if pr.Name() == "logs" {
 			continue
@@ -96,8 +104,30 @@ func (p *LogsProvider) streamAggregated(ctx context.Context, req *logsv1.StreamL
 		}(pr)
 	}
 
+	// 2. File Logs
+	if p.cfg != nil {
+		for _, fileCfg := range p.cfg.Logs.Files {
+			count++
+			wg.Add(1)
+			go func(path, label string) {
+				defer wg.Done()
+				p.tailCommand(ctx, "tail", []string{"-F", path}, label, combined)
+			}(fileCfg.Path, fileCfg.Label)
+		}
+
+		// 3. Docker Logs
+		for _, dockerCfg := range p.cfg.Logs.Docker {
+			count++
+			wg.Add(1)
+			go func(container, label string) {
+				defer wg.Done()
+				p.tailCommand(ctx, "docker", []string{"logs", "--follow", "--tail", "50", container}, label, combined)
+			}(dockerCfg.Container, dockerCfg.Label)
+		}
+	}
+
 	if count == 0 {
-		slog.Warn("No providers available for logs")
+		slog.Warn("No log sources available")
 		return nil
 	}
 
@@ -114,4 +144,50 @@ func (p *LogsProvider) streamAggregated(ctx context.Context, req *logsv1.StreamL
 	}
 
 	return nil
+}
+
+func (p *LogsProvider) tailCommand(ctx context.Context, cmdName string, args []string, label string, ch chan<- *logsv1.LogEntry) {
+	slog.Info("Starting log tail", "cmd", cmdName, "args", args, "label", label)
+
+	cmd := exec.CommandContext(ctx, cmdName, args...)
+
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		slog.Error("Failed to get stdout pipe", "error", err, "label", label)
+		return
+	}
+	cmd.Stderr = cmd.Stdout // Merge stderr into stdout
+
+	if err := cmd.Start(); err != nil {
+		slog.Error("Failed to start command", "error", err, "label", label)
+		return
+	}
+
+	defer func() {
+		// Kill process if context is cancelled
+		if cmd.Process != nil {
+			cmd.Process.Kill()
+		}
+		cmd.Wait()
+	}()
+
+	scanner := bufio.NewScanner(stdout)
+	for scanner.Scan() {
+		line := scanner.Text()
+
+		select {
+		case <-ctx.Done():
+			return
+		case ch <- &logsv1.LogEntry{
+			Service:   label,
+			Level:     logsv1.LogLevel_LOG_LEVEL_INFO,
+			Message:   line,
+			Timestamp: timestamppb.Now(),
+		}:
+		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		slog.Error("Scanner error", "error", err, "label", label)
+	}
 }
