@@ -35,6 +35,7 @@ const lightTheme = EditorView.theme({
         fontSize: '13px',
         fontFamily: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
         backgroundColor: '#ffffff',
+        height: '100%',
     },
     '.cm-content': {
         padding: '12px 0',
@@ -131,6 +132,7 @@ const darkTheme = EditorView.theme({
         fontSize: '13px',
         fontFamily: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
         backgroundColor: '#1a1a1a',
+        height: '100%',
     },
     '.cm-content': {
         padding: '12px 0',
