@@ -374,10 +374,18 @@ export function StorageExplorer() {
                                     const fileName = obj.key.replace(currentPath, "");
                                     const FileIcon = getFileIcon(fileName);
                                     return (
-                                        <button
+                                        <div
+                                            role="button"
+                                            tabIndex={0}
                                             key={obj.key}
                                             onClick={() => setSelectedObject(obj.key)}
-                                            className={`w-full text-left px-4 py-3 grid grid-cols-[1fr_100px_150px_80px] gap-4 items-center border-b border-border/50 transition-colors ${selectedObject === obj.key
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Enter" || e.key === " ") {
+                                                    e.preventDefault();
+                                                    setSelectedObject(obj.key);
+                                                }
+                                            }}
+                                            className={`w-full text-left px-4 py-3 grid grid-cols-[1fr_100px_150px_80px] gap-4 items-center border-b border-border/50 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring ${selectedObject === obj.key
                                                 ? "bg-sidebar-accent/50"
                                                 : "hover:bg-muted/50"
                                                 }`}
@@ -399,7 +407,7 @@ export function StorageExplorer() {
                                                         setSelectedObject(obj.key);
                                                         handleDownload();
                                                     }}
-                                                    className="p-1.5 rounded hover:bg-muted"
+                                                    className="p-1.5 rounded hover:bg-muted cursor-pointer"
                                                 >
                                                     <HugeiconsIcon icon={Download01Icon} className="size-4 text-muted-foreground" />
                                                 </button>
@@ -410,12 +418,12 @@ export function StorageExplorer() {
                                                             deleteObjectMutation.mutate({ bucket: selectedBucket, key: obj.key });
                                                         }
                                                     }}
-                                                    className="p-1.5 rounded hover:bg-destructive/10"
+                                                    className="p-1.5 rounded hover:bg-destructive/10 cursor-pointer"
                                                 >
                                                     <HugeiconsIcon icon={Delete02Icon} className="size-4 text-destructive" />
                                                 </button>
                                             </div>
-                                        </button>
+                                        </div>
                                     );
                                 })}
                             </div>
