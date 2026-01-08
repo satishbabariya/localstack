@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	connect "connectrpc.com/connect"
 	databasev1 "github.com/localstack/localstack/gen/go/localstack/database/v1"
@@ -123,9 +124,26 @@ func (p *PostgresProvider) ListTables(ctx context.Context, req *connect.Request[
 	}), nil
 }
 
+func (p *PostgresProvider) getPrimaryKey(ctx context.Context, table string) (string, error) {
+	query := `
+		SELECT a.attname
+		FROM   pg_index i
+		JOIN   pg_attribute a ON a.attrelid = i.indrelid
+			 AND a.attnum = ANY(i.indkey)
+		WHERE  i.indrelid = $1::regclass
+		AND    i.indisprimary
+	`
+	var pk string
+	err := p.pool.QueryRow(ctx, query, table).Scan(&pk)
+	if err != nil {
+		return "", err
+	}
+	return pk, nil
+}
+
 func (p *PostgresProvider) GetTable(ctx context.Context, req *connect.Request[databasev1.GetTableRequest]) (*connect.Response[databasev1.Table], error) {
-	// 1. Get basic info
-	// 2. Get columns
+	pk, _ := p.getPrimaryKey(ctx, req.Msg.Table)
+
 	query := `
 		SELECT 
 			column_name, 
@@ -150,6 +168,7 @@ func (p *PostgresProvider) GetTable(ctx context.Context, req *connect.Request[da
 			return nil, connect.NewError(connect.CodeInternal, err)
 		}
 		col.Nullable = nullable == "YES"
+		col.PrimaryKey = col.Name == pk
 		if def != nil {
 			col.DefaultValue = def
 		}
@@ -257,15 +276,140 @@ func (p *PostgresProvider) GetRow(ctx context.Context, req *connect.Request[data
 }
 
 func (p *PostgresProvider) CreateRow(ctx context.Context, req *connect.Request[databasev1.CreateRowRequest]) (*connect.Response[databasev1.Row], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, nil)
+	if len(req.Msg.Data) == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("no data provided"))
+	}
+
+	cols := make([]string, 0, len(req.Msg.Data))
+	vals := make([]interface{}, 0, len(req.Msg.Data))
+	placeholders := make([]string, 0, len(req.Msg.Data))
+	i := 1
+
+	for k, v := range req.Msg.Data {
+		cols = append(cols, k)
+		vals = append(vals, v.AsInterface())
+		placeholders = append(placeholders, fmt.Sprintf("$%d", i))
+		i++
+	}
+
+	query := fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s) RETURNING *",
+		req.Msg.Table,
+		strings.Join(cols, ", "),
+		strings.Join(placeholders, ", "))
+
+	rows, err := p.pool.Query(ctx, query, vals...)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	defer rows.Close()
+
+	if !rows.Next() {
+		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("failed to create row"))
+	}
+
+	// Inline scanning logic
+	fieldDescriptions := rows.FieldDescriptions()
+	columns := make([]string, len(fieldDescriptions))
+	for i, fd := range fieldDescriptions {
+		columns[i] = string(fd.Name)
+	}
+
+	values, err := rows.Values()
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	rowMap := make(map[string]*structpb.Value)
+	for i, v := range values {
+		sv, err := structpb.NewValue(v)
+		if err != nil {
+			sv = structpb.NewStringValue(fmt.Sprintf("%v", v))
+		}
+		rowMap[columns[i]] = sv
+	}
+
+	return connect.NewResponse(&databasev1.Row{
+		Columns: rowMap,
+	}), nil
 }
 
 func (p *PostgresProvider) UpdateRow(ctx context.Context, req *connect.Request[databasev1.UpdateRowRequest]) (*connect.Response[databasev1.Row], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, nil)
+	pkCol, err := p.getPrimaryKey(ctx, req.Msg.Table)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("table has no primary key"))
+	}
+
+	setParts := make([]string, 0, len(req.Msg.Data))
+	vals := make([]interface{}, 0, len(req.Msg.Data)+1)
+	i := 1
+
+	for k, v := range req.Msg.Data {
+		setParts = append(setParts, fmt.Sprintf("%s = $%d", k, i))
+		vals = append(vals, v.AsInterface())
+		i++
+	}
+
+	// Add PK value at the end
+	vals = append(vals, req.Msg.PrimaryKey)
+	query := fmt.Sprintf("UPDATE %s SET %s WHERE %s::text = $%d RETURNING *",
+		req.Msg.Table,
+		strings.Join(setParts, ", "),
+		pkCol, i)
+
+	rows, err := p.pool.Query(ctx, query, vals...)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	defer rows.Close()
+
+	if !rows.Next() {
+		return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("row not found"))
+	}
+
+	// Inline scanning logic
+	fieldDescriptions := rows.FieldDescriptions()
+	columns := make([]string, len(fieldDescriptions))
+	for i, fd := range fieldDescriptions {
+		columns[i] = string(fd.Name)
+	}
+
+	values, err := rows.Values()
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	rowMap := make(map[string]*structpb.Value)
+	for i, v := range values {
+		sv, err := structpb.NewValue(v)
+		if err != nil {
+			sv = structpb.NewStringValue(fmt.Sprintf("%v", v))
+		}
+		rowMap[columns[i]] = sv
+	}
+
+	return connect.NewResponse(&databasev1.Row{
+		Columns: rowMap,
+	}), nil
 }
 
 func (p *PostgresProvider) DeleteRows(ctx context.Context, req *connect.Request[databasev1.DeleteRowsRequest]) (*connect.Response[databasev1.DeleteRowsResponse], error) {
-	return connect.NewResponse(&databasev1.DeleteRowsResponse{}), nil
+	pkCol, err := p.getPrimaryKey(ctx, req.Msg.Table)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("table has no primary key"))
+	}
+
+	// Simple loop implementation, optimized batch delete with ANY($1) would be better
+	var deleted int64
+	for _, pkVal := range req.Msg.PrimaryKeys {
+		tag, err := p.pool.Exec(ctx, fmt.Sprintf("DELETE FROM %s WHERE %s::text = $1", req.Msg.Table, pkCol), pkVal)
+		if err == nil {
+			deleted += tag.RowsAffected()
+		}
+	}
+
+	return connect.NewResponse(&databasev1.DeleteRowsResponse{
+		DeletedCount: deleted,
+	}), nil
 }
 
 func (p *PostgresProvider) GenerateDummyData(ctx context.Context, req *connect.Request[databasev1.GenerateDummyDataRequest]) (*connect.Response[databasev1.GenerateDummyDataResponse], error) {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useTables, useExecuteQuery } from "@/api/hooks";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataTable } from "@/components/ui/data-table";
@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 
 export default function DatabaseDetailsPage() {
     const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
     const { data: tablesData, isLoading: isLoadingTables } = useTables(id || "");
     const executeQuery = useExecuteQuery();
 
@@ -100,6 +101,7 @@ export default function DatabaseDetailsPage() {
                             isLoading={isLoadingTables}
                             emptyTitle="No tables found"
                             emptyIcon={TableIcon}
+                            onRowClick={(row) => navigate(`/databases/${id}/tables/${row.name}`)}
                         />
                     </TabsContent>
 

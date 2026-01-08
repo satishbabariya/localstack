@@ -4,8 +4,9 @@ import { Layout } from "@/components/layout/Layout";
 import { Home } from "@/pages/Home";
 import { DatabasesPage } from "@/pages/Databases";
 import DatabaseDetailsPage from "@/pages/DatabaseDetails";
+import TableDataPage from "@/pages/TableData";
 import { KVPage } from "@/pages/KV";
-import { StoragePage } from "@/pages/Storage";
+import StorageExplorer from "@/pages/StorageExplorer";
 import LogsPage from "@/pages/Logs";
 
 const queryClient = new QueryClient({
@@ -27,8 +28,9 @@ function App() {
                         <Route index element={<Home />} />
                         <Route path="databases" element={<DatabasesPage />} />
                         <Route path="databases/:id" element={<DatabaseDetailsPage />} />
+                        <Route path="databases/:id/tables/:table" element={<TableDataPage />} />
                         <Route path="kv" element={<KVPage />} />
-                        <Route path="storage" element={<StoragePage />} />
+                        <Route path="storage" element={<StorageExplorer />} />
                         <Route path="logs" element={<LogsPage />} />
                         {/* Fallback for now */}
                         <Route path="*" element={<Home />} />

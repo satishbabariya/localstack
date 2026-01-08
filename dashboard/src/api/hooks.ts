@@ -1,12 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createPromiseClient } from "@connectrpc/connect";
 import { transport } from "./transport";
-import { DatabaseService } from "./gen/proto/localstack/database/v1/database_connect";
+import { DatabaseService, TableDataService } from "./gen/proto/localstack/database/v1/database_connect";
 import { KVService } from "./gen/proto/localstack/kv/v1/kv_connect";
 import { StorageService } from "./gen/proto/localstack/storage/v1/storage_connect";
 import { LogsService } from "./gen/proto/localstack/logs/v1/logs_connect";
 
 const dbClient = createPromiseClient(DatabaseService, transport);
+const tableClient = createPromiseClient(TableDataService, transport);
 const kvClient = createPromiseClient(KVService, transport);
 const storageClient = createPromiseClient(StorageService, transport);
 export const logsClient = createPromiseClient(LogsService, transport);
@@ -45,6 +46,7 @@ export function useCreateDatabase() {
         },
     });
 }
+
 // List Tables
 export function useTables(databaseId: string) {
     return useQuery({
@@ -59,5 +61,142 @@ export function useExecuteQuery() {
     return useMutation({
         mutationFn: ({ databaseId, sql }: { databaseId: string; sql: string }) =>
             dbClient.executeQuery({ databaseId, sql }),
+    });
+}
+
+// Get Table Details (including Schema)
+export function useGetTable(databaseId: string, table: string) {
+    return useQuery({
+        queryKey: ["table", databaseId, table],
+        queryFn: () => dbClient.getTable({ databaseId, table }),
+        enabled: !!databaseId && !!table,
+    });
+}
+
+// List Rows
+export function useListRows(databaseId: string, table: string, page: number = 1, pageSize: number = 50) {
+    return useQuery({
+        queryKey: ["rows", databaseId, table, page, pageSize],
+        queryFn: () => tableClient.listRows({ databaseId, table, page, pageSize }),
+        enabled: !!databaseId && !!table,
+    });
+}
+
+// Create Row
+export function useCreateRow() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ databaseId, table, data }: { databaseId: string; table: string; data: any }) =>
+            tableClient.createRow({ databaseId, table, data: toPbRowData(data) }),
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["rows", variables.databaseId, variables.table] });
+        },
+    });
+}
+
+// Update Row
+export function useUpdateRow() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ databaseId, table, primaryKey, data }: { databaseId: string; table: string; primaryKey: string; data: any }) =>
+            tableClient.updateRow({ databaseId, table, primaryKey, data: toPbRowData(data) }),
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["rows", variables.databaseId, variables.table] });
+        },
+    });
+}
+
+function toPbRowData(data: any): any {
+    const out: any = {};
+    for (const [key, value] of Object.entries(data)) {
+        out[key] = toPbValue(value);
+    }
+    return out;
+}
+
+function toPbValue(value: any): any {
+    if (value === null || value === undefined) {
+        return { kind: { case: "nullValue", value: 0 } };
+    }
+    if (typeof value === "number") {
+        return { kind: { case: "numberValue", value } };
+    }
+    if (typeof value === "boolean") {
+        return { kind: { case: "boolValue", value } };
+    }
+    return { kind: { case: "stringValue", value: String(value) } };
+}
+
+// Delete Rows
+export function useDeleteRows() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ databaseId, table, primaryKeys }: { databaseId: string; table: string; primaryKeys: string[] }) =>
+            tableClient.deleteRows({ databaseId, table, primaryKeys }),
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["rows", variables.databaseId, variables.table] });
+        },
+    });
+}
+
+// ==================== Storage Hooks ====================
+
+// List Objects in a bucket
+export function useListObjects(bucket: string, prefix?: string) {
+    return useQuery({
+        queryKey: ["objects", bucket, prefix],
+        queryFn: () => storageClient.listObjects({ bucket, prefix: prefix || "", limit: 1000 }),
+        enabled: !!bucket,
+    });
+}
+
+// Get Object metadata
+export function useGetObject(bucket: string, key: string) {
+    return useQuery({
+        queryKey: ["object", bucket, key],
+        queryFn: () => storageClient.getObject({ bucket, key }),
+        enabled: !!bucket && !!key,
+    });
+}
+
+// Get Presigned URL for download/upload
+export function useGetPresignedUrl() {
+    return useMutation({
+        mutationFn: ({ bucket, key, method, expiresInSeconds }: { bucket: string; key: string; method: string; expiresInSeconds: number }) =>
+            storageClient.getPresignedUrl({ bucket, key, method, expiresInSeconds: BigInt(expiresInSeconds) }),
+    });
+}
+
+// Delete Object
+export function useDeleteObject() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ bucket, key }: { bucket: string; key: string }) =>
+            storageClient.deleteObject({ bucket, key }),
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["objects", variables.bucket] });
+        },
+    });
+}
+
+// Create Bucket
+export function useCreateBucket() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (name: string) => storageClient.createBucket({ name }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["buckets"] });
+        },
+    });
+}
+
+// Delete Bucket
+export function useDeleteBucket() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (name: string) => storageClient.deleteBucket({ name }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["buckets"] });
+        },
     });
 }

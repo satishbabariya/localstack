@@ -129,6 +129,26 @@ func (p *MinioProvider) CreateBucket(ctx context.Context, req *connect.Request[s
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
+
+	// Set bucket policy to allow public read/write for presigned URL uploads
+	policy := fmt.Sprintf(`{
+		"Version": "2012-10-17",
+		"Statement": [
+			{
+				"Effect": "Allow",
+				"Principal": {"AWS": ["*"]},
+				"Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+				"Resource": ["arn:aws:s3:::%s/*"]
+			}
+		]
+	}`, req.Msg.Name)
+
+	err = p.client.SetBucketPolicy(ctx, req.Msg.Name, policy)
+	if err != nil {
+		// Log but don't fail - bucket is created, just policy failed
+		fmt.Printf("Warning: failed to set bucket policy: %v\n", err)
+	}
+
 	return connect.NewResponse(&storagev1.Bucket{Name: req.Msg.Name}), nil
 }
 
@@ -179,13 +199,33 @@ func (p *MinioProvider) GetObject(ctx context.Context, req *connect.Request[stor
 }
 
 func (p *MinioProvider) GetPresignedUrl(ctx context.Context, req *connect.Request[storagev1.GetPresignedUrlRequest]) (*connect.Response[storagev1.PresignedUrl], error) {
-	url, err := p.client.PresignedGetObject(ctx, req.Msg.Bucket, req.Msg.Key, time.Duration(req.Msg.ExpiresInSeconds)*time.Second, nil)
+	expiry := time.Duration(req.Msg.ExpiresInSeconds) * time.Second
+	var urlStr string
+	var err error
+
+	if req.Msg.Method == "PUT" {
+		url, e := p.client.PresignedPutObject(ctx, req.Msg.Bucket, req.Msg.Key, expiry)
+		if e != nil {
+			err = e
+		} else {
+			urlStr = url.String()
+		}
+	} else {
+		url, e := p.client.PresignedGetObject(ctx, req.Msg.Bucket, req.Msg.Key, expiry, nil)
+		if e != nil {
+			err = e
+		} else {
+			urlStr = url.String()
+		}
+	}
+
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
 	return connect.NewResponse(&storagev1.PresignedUrl{
-		Url: url.String(),
+		Url:    urlStr,
+		Method: req.Msg.Method,
 	}), nil
 }
 

@@ -134,12 +134,11 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
+/* @layer base removed */
+* {
+  @apply border-border outline-ring/50;
+}
 
-  body {
-    @apply font-sans bg-background text-foreground;
-  }
+body {
+  @apply font-sans bg-background text-foreground;
 }
