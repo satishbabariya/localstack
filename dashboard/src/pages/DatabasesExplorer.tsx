@@ -412,7 +412,7 @@ export default function DatabasesExplorer() {
                     {/* Sidebar */}
                     <ResizablePanel defaultSize={20} className="bg-muted/10 border-r border-border flex flex-col">
                         <div className="p-3 border-b border-border flex items-center justify-between">
-                            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider pl-2">
+                            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                                 Databases
                             </span>
                             <Button size="icon" variant="ghost" className="h-6 w-6">
@@ -428,9 +428,9 @@ export default function DatabasesExplorer() {
                                         <button
                                             onClick={() => handleDatabaseSelect(db.id)}
                                             className={cn(
-                                                "w-full flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-colors",
+                                                "w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors",
                                                 selectedDatabaseId === db.id
-                                                    ? "bg-primary/10 text-primary font-medium"
+                                                    ? "bg-accent text-accent-foreground font-medium"
                                                     : "hover:bg-muted text-foreground/80"
                                             )}
                                         >
@@ -440,13 +440,13 @@ export default function DatabasesExplorer() {
 
                                         {/* Tables List (Nested) */}
                                         {selectedDatabaseId === db.id && (
-                                            <div className="pl-4 space-y-0.5 mt-1 border-l border-border ml-4">
+                                            <div className="ml-3 mt-1 pl-3 border-l border-border space-y-0.5">
                                                 {tables?.tables?.map(table => (
                                                     <button
                                                         key={table.name}
                                                         onClick={() => handleTableSelect(table.name)}
                                                         className={cn(
-                                                            "w-full flex items-center gap-2 px-3 py-1.5 rounded-md text-xs transition-colors",
+                                                            "w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors",
                                                             selectedTableName === table.name
                                                                 ? "bg-accent text-accent-foreground font-medium"
                                                                 : "hover:bg-muted text-muted-foreground"
@@ -458,7 +458,7 @@ export default function DatabasesExplorer() {
                                                     </button>
                                                 ))}
                                                 {(!tables?.tables || tables.tables.length === 0) && (
-                                                    <div className="px-3 py-1 text-xs text-muted-foreground italic">No tables</div>
+                                                    <div className="px-2 py-1 text-xs text-muted-foreground italic">No tables</div>
                                                 )}
                                             </div>
                                         )}
@@ -474,17 +474,28 @@ export default function DatabasesExplorer() {
                     <ResizablePanel defaultSize={80}>
                         {selectedDatabaseId ? (
                             <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
-                                <div className="border-b border-border px-4 flex items-center justify-between h-14 bg-background">
-                                    <TabsList className="h-9">
-                                        <TabsTrigger value="data" disabled={!selectedTableName} className="text-xs">
+                                <div className="border-b border-border px-4 bg-muted/30 flex items-center justify-between">
+                                    <TabsList className="h-11 bg-transparent p-0 gap-4">
+                                        <TabsTrigger
+                                            value="data"
+                                            disabled={!selectedTableName}
+                                            className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-11 px-0"
+                                        >
                                             <HugeiconsIcon icon={TableIcon} className="size-3.5 mr-1.5" />
                                             Data
                                         </TabsTrigger>
-                                        <TabsTrigger value="query" className="text-xs">
+                                        <TabsTrigger
+                                            value="query"
+                                            className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-11 px-0"
+                                        >
                                             <HugeiconsIcon icon={CodeCircleIcon} className="size-3.5 mr-1.5" />
                                             SQL Query
                                         </TabsTrigger>
-                                        <TabsTrigger value="schema" disabled={!selectedTableName} className="text-xs">
+                                        <TabsTrigger
+                                            value="schema"
+                                            disabled={!selectedTableName}
+                                            className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-11 px-0"
+                                        >
                                             <HugeiconsIcon icon={File01Icon} className="size-3.5 mr-1.5" />
                                             Schema
                                         </TabsTrigger>
