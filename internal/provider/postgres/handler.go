@@ -425,7 +425,41 @@ func (p *PostgresProvider) GenerateDummyData(ctx context.Context, req *connect.R
 }
 
 func (p *PostgresProvider) GetAutocomplete(ctx context.Context, req *connect.Request[databasev1.GetAutocompleteRequest]) (*connect.Response[databasev1.AutocompleteResponse], error) {
-	return connect.NewResponse(&databasev1.AutocompleteResponse{}), nil
+	// Query all columns for all tables in public schema
+	query := `
+		SELECT table_name, column_name 
+		FROM information_schema.columns 
+		WHERE table_schema = 'public'
+	`
+	rows, err := p.pool.Query(ctx, query)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	defer rows.Close()
+
+	tableMap := make(map[string][]string)
+	for rows.Next() {
+		var tableName, columnName string
+		if err := rows.Scan(&tableName, &columnName); err != nil {
+			return nil, connect.NewError(connect.CodeInternal, err)
+		}
+		tableMap[tableName] = append(tableMap[tableName], columnName)
+	}
+
+	tables := make([]string, 0, len(tableMap))
+	columns := make(map[string]*databasev1.StringList)
+
+	for t, cols := range tableMap {
+		tables = append(tables, t)
+		columns[t] = &databasev1.StringList{
+			Values: cols,
+		}
+	}
+
+	return connect.NewResponse(&databasev1.AutocompleteResponse{
+		Tables:  tables,
+		Columns: columns,
+	}), nil
 }
 
 func (p *PostgresProvider) ExplainQuery(ctx context.Context, req *connect.Request[databasev1.ExplainQueryRequest]) (*connect.Response[databasev1.ExplainQueryResponse], error) {

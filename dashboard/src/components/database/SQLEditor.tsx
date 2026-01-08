@@ -263,7 +263,12 @@ const SQL_FUNCTIONS = [
 // Autocomplete - Dynamic per Schema
 // ============================================================================
 
-function createSchemaCompletions(schemas: TableSchema[] | undefined) {
+interface AutocompleteData {
+    tables: string[]
+    columns: Record<string, string[]>
+}
+
+function createSchemaCompletions(schemas: TableSchema[] | undefined, autocomplete: AutocompleteData | undefined) {
     return (context: CompletionContext): CompletionResult | null => {
         const word = context.matchBefore(/[\w.]*/)
         if (!word || (word.from === word.to && !context.explicit)) {
@@ -275,10 +280,10 @@ function createSchemaCompletions(schemas: TableSchema[] | undefined) {
         const dotIndex = input.lastIndexOf('.')
         const isColumnContext = dotIndex > -1
 
-        if (isColumnContext && schemas) {
+        if (isColumnContext) {
             // User typed "tablename." - show columns for that table
             const tableName = input.substring(0, dotIndex).toLowerCase()
-            const matchedTable = schemas.find(t => t.name.toLowerCase() === tableName)
+            const matchedTable = schemas?.find(t => t.name.toLowerCase() === tableName)
 
             if (matchedTable) {
                 for (const col of matchedTable.columns) {
@@ -290,10 +295,33 @@ function createSchemaCompletions(schemas: TableSchema[] | undefined) {
                     })
                 }
             }
+
+            // 2. Check autocomplete data
+            if (autocomplete && autocomplete.columns) {
+                // Try exact match or lower
+                const key = Object.keys(autocomplete.columns).find(k => k.toLowerCase() === tableName)
+                if (key && autocomplete.columns[key]) {
+                    for (const col of autocomplete.columns[key]) {
+                        // Dedup if already added by schema
+                        if (!matchedTable?.columns.some(c => c.name === col)) {
+                            options.push({
+                                label: col,
+                                type: 'property',
+                                detail: key, // Show table name
+                                boost: 1,
+                            })
+                        }
+                    }
+                }
+            }
         } else {
             // Add tables first (highest priority)
+            const addedTables = new Set<string>()
+
             if (schemas) {
                 for (const table of schemas) {
+                    if (addedTables.has(table.name)) continue;
+                    addedTables.add(table.name);
                     options.push({
                         label: table.name,
                         type: 'class',
@@ -310,6 +338,35 @@ function createSchemaCompletions(schemas: TableSchema[] | undefined) {
                             boost: 1,
                         })
                     }
+                }
+            }
+
+            // Tables from autocomplete
+            if (autocomplete && autocomplete.tables) {
+                for (const table of autocomplete.tables) {
+                    if (addedTables.has(table)) continue;
+                    addedTables.add(table);
+
+                    options.push({
+                        label: table,
+                        type: 'class',
+                        detail: 'Table',
+                        boost: 2,
+                    })
+                }
+
+                // Columns from autocomplete (global?)
+                if (autocomplete.columns) {
+                    Object.entries(autocomplete.columns).forEach(([table, cols]) => {
+                        cols.forEach(col => {
+                            options.push({
+                                label: col,
+                                type: 'property',
+                                detail: table,
+                                boost: 0
+                            })
+                        })
+                    })
                 }
             }
 
@@ -351,6 +408,7 @@ export function SQLEditor({
     onChange,
     onExecute,
     schema,
+    autocomplete,
     placeholder = 'Enter SQL query... (Ctrl/Cmd + Enter to execute)',
     disabled = false,
     height = '150px',
@@ -377,12 +435,12 @@ export function SQLEditor({
             EditorView.lineWrapping,
             // Always include oneDark for syntax highlighting, then override with theme
             oneDark,
-            themeCompartment.current.of(dark ? darkTheme : lightTheme),
+            themeCompartment.current.of(lightTheme),//dark ? darkTheme : lightTheme),
             cmPlaceholder(placeholder),
             sql({ dialect: SQLite }),
             schemaCompartment.current.of(
                 autocompletion({
-                    override: [createSchemaCompletions(schema)],
+                    override: [createSchemaCompletions(schema, autocomplete)],
                     activateOnTyping: true,
                     maxRenderedOptions: 25,
                 })
@@ -411,7 +469,7 @@ export function SQLEditor({
             }),
             EditorView.editable.of(!disabled),
         ]
-    }, [schema, placeholder, onChange, disabled, isDarkMode])
+    }, [schema, autocomplete, placeholder, onChange, disabled, isDarkMode])
 
     useEffect(() => {
         if (!containerRef.current) return
@@ -443,14 +501,14 @@ export function SQLEditor({
             viewRef.current.dispatch({
                 effects: schemaCompartment.current.reconfigure(
                     autocompletion({
-                        override: [createSchemaCompletions(schema)],
+                        override: [createSchemaCompletions(schema, autocomplete)],
                         activateOnTyping: true,
                         maxRenderedOptions: 25,
                     })
                 ),
             })
         }
-    }, [schema])
+    }, [schema, autocomplete])
 
     // Watch for dark mode changes
     useEffect(() => {

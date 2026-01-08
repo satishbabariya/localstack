@@ -140,6 +140,10 @@ export interface SQLEditorProps {
     onChange: (sql: string) => void
     onExecute?: () => void
     schema?: TableSchema[]
+    autocomplete?: {
+        tables: string[]
+        columns: Record<string, string[]>
+    }
     placeholder?: string
     disabled?: boolean
     height?: string | number

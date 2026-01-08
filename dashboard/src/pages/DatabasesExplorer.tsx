@@ -49,6 +49,7 @@ import {
     useDeleteRows,
     useExecuteQuery,
     useGenerateDummyData,
+    useGetAutocomplete,
 } from '@/api/hooks'
 import { EditableDataTable } from '@/components/database/EditableDataTable'
 import { SQLEditor } from '@/components/database/SQLEditor'
@@ -174,6 +175,19 @@ export default function DatabasesExplorer() {
     // Queries
     const { data: databases, isLoading: isLoadingDbs } = useDatabases()
     const { data: tables, isLoading: isLoadingTables } = useTables(selectedDatabaseId || '')
+    const { data: autocompleteProto } = useGetAutocomplete(selectedDatabaseId || '')
+
+    const autocomplete = useMemo(() => {
+        if (!autocompleteProto) return undefined
+        const cols: Record<string, string[]> = {}
+        Object.entries(autocompleteProto.columns || {}).forEach(([table, list]) => {
+            cols[table] = list.values || []
+        })
+        return {
+            tables: autocompleteProto.tables || [],
+            columns: cols
+        }
+    }, [autocompleteProto])
 
     // Selected Table Data
     const { data: tableDetails, isLoading: isLoadingSchema } = useGetTable(selectedDatabaseId || '', selectedTableName || '')
@@ -593,6 +607,7 @@ export default function DatabasesExplorer() {
                                                     onChange={setSqlQuery}
                                                     onExecute={handleExecuteQuery}
                                                     schema={schema ? [schema] : undefined}
+                                                    autocomplete={autocomplete}
                                                     className="flex-1 min-h-[150px]"
                                                     height="100%"
                                                 />
