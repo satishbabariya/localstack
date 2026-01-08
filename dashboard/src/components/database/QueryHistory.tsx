@@ -16,6 +16,7 @@ import {
     Tick01Icon,
     Cancel01Icon,
     Database02Icon,
+    Copy01Icon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -123,72 +124,87 @@ function HistoryEntryItem({ entry, onSelect }: HistoryEntryProps) {
     const queryType = getQueryType(entry.sql)
     const typeColor = getQueryTypeColor(entry.sql)
 
+    const handleCopy = (e: React.MouseEvent) => {
+        e.stopPropagation()
+        navigator.clipboard.writeText(entry.sql)
+    }
+
     return (
-        <button
-            onClick={onSelect}
-            className={cn(
-                "w-full text-left px-3 py-2.5",
-                "hover:bg-muted/50 transition-colors",
-                "border-b border-border last:border-b-0",
-                "group"
-            )}
-        >
-            <div className="flex items-start gap-2">
-                {/* Status indicator */}
-                <div className={cn(
-                    "size-4 rounded-full flex items-center justify-center shrink-0 mt-0.5",
-                    entry.success ? "bg-emerald-500/10" : "bg-destructive/10"
-                )}>
-                    <HugeiconsIcon
-                        icon={entry.success ? Tick01Icon : Cancel01Icon}
-                        className={cn(
-                            "size-2.5",
-                            entry.success ? "text-emerald-500" : "text-destructive"
-                        )}
-                        strokeWidth={2}
-                    />
-                </div>
-
-                {/* Query content */}
-                <div className="flex-1 min-w-0 overflow-hidden">
-                    <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                        <span className={cn(
-                            "text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded shrink-0",
-                            typeColor
-                        )}>
-                            {queryType}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground flex items-center gap-0.5 shrink-0">
-                            <HugeiconsIcon icon={Database02Icon} className="size-2.5" />
-                            {entry.databaseId}
-                        </span>
+        <div className="relative group">
+            <button
+                onClick={onSelect}
+                className={cn(
+                    "w-full text-left px-3 py-2.5",
+                    "hover:bg-muted/50 transition-colors",
+                    "border-b border-border last:border-b-0"
+                )}
+            >
+                <div className="flex items-start gap-2">
+                    {/* Status indicator */}
+                    <div className={cn(
+                        "size-4 rounded-full flex items-center justify-center shrink-0 mt-0.5",
+                        entry.success ? "bg-emerald-500/10" : "bg-destructive/10"
+                    )}>
+                        <HugeiconsIcon
+                            icon={entry.success ? Tick01Icon : Cancel01Icon}
+                            className={cn(
+                                "size-2.5",
+                                entry.success ? "text-emerald-500" : "text-destructive"
+                            )}
+                            strokeWidth={2}
+                        />
                     </div>
 
-                    <p className="text-[11px] font-mono text-foreground/90 leading-relaxed break-all line-clamp-2">
-                        {truncateSQL(entry.sql, 80)}
-                    </p>
+                    {/* Query content */}
+                    <div className="flex-1 min-w-0 overflow-hidden">
+                        <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                            <span className={cn(
+                                "text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded shrink-0",
+                                typeColor
+                            )}>
+                                {queryType}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground flex items-center gap-0.5 shrink-0">
+                                <HugeiconsIcon icon={Database02Icon} className="size-2.5" />
+                                {entry.databaseId}
+                            </span>
+                        </div>
 
-                    {entry.error && (
-                        <p className="text-[10px] text-destructive mt-1 line-clamp-1 break-all">
-                            {entry.error}
+                        <p className="text-[11px] font-mono text-foreground/90 leading-relaxed break-all line-clamp-2 pr-6">
+                            {truncateSQL(entry.sql, 80)}
                         </p>
-                    )}
 
-                    <div className="flex items-center gap-2 mt-1.5 text-[10px] text-muted-foreground flex-wrap">
-                        <span className="flex items-center gap-0.5 shrink-0">
-                            <HugeiconsIcon icon={Clock01Icon} className="size-2.5" />
-                            {formatRelativeTime(entry.executedAt)}
-                        </span>
-                        {entry.durationMs !== undefined && (
-                            <span className="shrink-0">{formatDuration(entry.durationMs)}</span>
+                        {entry.error && (
+                            <p className="text-[10px] text-destructive mt-1 line-clamp-1 break-all">
+                                {entry.error}
+                            </p>
                         )}
-                        {entry.rowCount !== undefined && entry.success && (
-                            <span className="shrink-0">{entry.rowCount} rows</span>
-                        )}
+
+                        <div className="flex items-center gap-2 mt-1.5 text-[10px] text-muted-foreground flex-wrap">
+                            <span className="flex items-center gap-0.5 shrink-0">
+                                <HugeiconsIcon icon={Clock01Icon} className="size-2.5" />
+                                {formatRelativeTime(entry.executedAt)}
+                            </span>
+                            {entry.durationMs !== undefined && (
+                                <span className="shrink-0">{formatDuration(entry.durationMs)}</span>
+                            )}
+                            {entry.rowCount !== undefined && entry.success && (
+                                <span className="shrink-0">{entry.rowCount} rows</span>
+                            )}
+                        </div>
                     </div>
                 </div>
-            </div>
-        </button>
+            </button>
+            <Button
+                variant="ghost"
+                size="icon"
+                className="absolute right-2 top-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity bg-background/50 hover:bg-background shadow-sm"
+                onClick={handleCopy}
+                title="Copy SQL"
+            >
+                <HugeiconsIcon icon={Copy01Icon} className="size-3" />
+            </Button>
+        </div>
     )
 }
 

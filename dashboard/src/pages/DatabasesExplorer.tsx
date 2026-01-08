@@ -18,7 +18,15 @@ import {
     Delete02Icon,
     Settings01Icon,
     Table01Icon,
+    Clock01Icon,
 } from '@hugeicons/core-free-icons'
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+    SheetTrigger,
+} from '@/components/ui/sheet'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard, StatsCardGroup } from '@/components/ui/stats-card'
 import {
@@ -550,13 +558,41 @@ export default function DatabasesExplorer() {
                                             <div className="min-h-[200px] flex flex-col gap-2">
                                                 <div className="flex items-center justify-between">
                                                     <span className="text-xs font-medium text-muted-foreground">SQL Editor</span>
-                                                    <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => setSqlQuery('')}>Clear</Button>
+                                                    <div className="flex items-center gap-2">
+                                                        <Sheet>
+                                                            <SheetTrigger asChild>
+                                                                <Button variant="ghost" size="sm" className="h-6 text-xs gap-1.5 text-muted-foreground hover:text-foreground">
+                                                                    <HugeiconsIcon icon={Clock01Icon} className="size-3" />
+                                                                    History
+                                                                </Button>
+                                                            </SheetTrigger>
+                                                            <SheetContent side="right" className="w-[400px] sm:w-[540px] p-0 flex flex-col overflow-hidden">
+                                                                <SheetHeader className="px-4 py-3 border-b border-border flex-none">
+                                                                    <SheetTitle className="text-sm">Query History</SheetTitle>
+                                                                </SheetHeader>
+                                                                <div className="flex-1 overflow-hidden">
+                                                                    <QueryHistory
+                                                                        entries={queryHistory}
+                                                                        onSelect={(entry) => {
+                                                                            setSqlQuery(entry.sql)
+                                                                            if (entry.databaseId !== selectedDatabaseId) {
+                                                                                setSelectedDatabaseId(entry.databaseId)
+                                                                            }
+                                                                        }}
+                                                                        onClear={() => setQueryHistory([])}
+                                                                        className="h-full border-0 rounded-none w-full"
+                                                                    />
+                                                                </div>
+                                                            </SheetContent>
+                                                        </Sheet>
+                                                        <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => setSqlQuery('')}>Clear</Button>
+                                                    </div>
                                                 </div>
                                                 <SQLEditor
                                                     value={sqlQuery}
                                                     onChange={setSqlQuery}
                                                     onExecute={handleExecuteQuery}
-                                                    schema={schema ? [schema] : undefined} // Only current schema context for now, ideally all schemas
+                                                    schema={schema ? [schema] : undefined}
                                                     className="flex-1 min-h-[150px]"
                                                     height="100%"
                                                 />
@@ -614,19 +650,6 @@ export default function DatabasesExplorer() {
                                                     </div>
                                                 )}
                                             </div>
-                                        </div>
-
-                                        {/* History Sidebar */}
-                                        <div className="w-64 flex-none hidden lg:block h-full">
-                                            <QueryHistory
-                                                entries={queryHistory}
-                                                onSelect={(entry) => {
-                                                    setSqlQuery(entry.sql)
-                                                    setSelectedDatabaseId(entry.databaseId) // Ensure correct DB context
-                                                }}
-                                                onClear={() => setQueryHistory([])}
-                                                className="h-full"
-                                            />
                                         </div>
                                     </TabsContent>
 
