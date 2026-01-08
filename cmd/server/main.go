@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -111,6 +112,29 @@ func run() error {
 	// Register all provider handlers
 	for _, p := range mgr.All() {
 		p.RegisterHandlers(mux)
+	}
+
+	// Serve embedded frontend if enabled
+	frontendFS, err := getFrontendFS()
+	if err != nil {
+		slog.Error("Failed to get frontend FS", "error", err)
+	} else if frontendFS != nil {
+		fileServer := http.FileServer(http.FS(frontendFS))
+		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+			// Check if file exists in FS
+			f, err := frontendFS.Open(strings.TrimPrefix(r.URL.Path, "/"))
+			if err == nil {
+				defer f.Close()
+				stat, _ := f.Stat()
+				if !stat.IsDir() {
+					fileServer.ServeHTTP(w, r)
+					return
+				}
+			}
+			// Fallback to index.html for SPA routing
+			r.URL.Path = "/"
+			fileServer.ServeHTTP(w, r)
+		})
 	}
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
