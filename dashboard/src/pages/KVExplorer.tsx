@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
     HardDriveIcon,
     Key01Icon,
-    PlusSignIcon,
+    Add01Icon,
     Delete02Icon,
     Copy01Icon,
 } from "@hugeicons/core-free-icons";
@@ -20,7 +20,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatsCard, StatsCardGroup } from "@/components/ui/stats-card";
 import { SearchInput } from "@/components/ui/search-input";
-import { Label } from "@/components/ui/label";
+import { EmptyState } from "@/components/ui/empty-state";
+import { cn } from "@/lib/utils";
 
 // Try to parse and format JSON
 function formatValue(value: Uint8Array | undefined): { formatted: string; isJson: boolean } {
@@ -34,7 +35,7 @@ function formatValue(value: Uint8Array | undefined): { formatted: string; isJson
     }
 }
 
-// Simple JSON syntax highlighting
+// Simple JSON syntax highlighting component
 function JsonHighlight({ json }: { json: string }) {
     const highlighted = json
         .replace(/"([^"]+)":/g, '<span class="text-purple-400">"$1"</span>:')
@@ -50,17 +51,21 @@ export function KVExplorer() {
     const [selectedNs, setSelectedNs] = useState<string | null>(null);
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
     const [searchPrefix, setSearchPrefix] = useState("");
-    const [showAddForm, setShowAddForm] = useState(false);
     const [newKey, setNewKey] = useState("");
     const [newValue, setNewValue] = useState("");
-    const [newTtl, setNewTtl] = useState("");
+    const [showAddForm, setShowAddForm] = useState(false);
 
     const { data: namespacesData, isLoading: loadingNamespaces } = useKVNamespaces();
+
+    // Hooks need to handle null safely
     const { data: keysData, isLoading: loadingKeys } = useKVKeys(selectedNs || "", searchPrefix);
     const { data: keyValue, isLoading: loadingValue } = useKVGetKey(selectedNs || "", selectedKey || "");
 
     const setKeyMutation = useKVSetKey();
     const deleteKeyMutation = useKVDeleteKey();
+
+    const namespaces = namespacesData?.namespaces || [];
+    const keys = keysData?.keys || [];
 
     const formattedValue = useMemo(() => {
         if (!keyValue?.value) return null;
@@ -78,40 +83,42 @@ export function KVExplorer() {
                 namespace: selectedNs,
                 key: newKey,
                 value: newValue,
-                ttlSeconds: newTtl ? parseInt(newTtl) : undefined,
             },
             {
                 onSuccess: () => {
                     setNewKey("");
                     setNewValue("");
-                    setNewTtl("");
                     setShowAddForm(false);
+                    // Refetch keys logic is handled by hook invalidation usually
                 },
             }
         );
     };
 
-    const handleDeleteKey = () => {
-        if (!selectedNs || !selectedKey) return;
-        deleteKeyMutation.mutate(
-            { namespace: selectedNs, key: selectedKey },
-            { onSuccess: () => setSelectedKey(null) }
-        );
-    };
-
-    const namespaces = namespacesData?.namespaces || [];
-    const keys = keysData?.keys || [];
-    const keyCount = keys.length;
-
-    // Auto-select first namespace
-    if (namespaces.length > 0 && !selectedNs) {
-        setSelectedNs(namespaces[0].name);
-    }
-
     if (loadingNamespaces) {
         return (
             <div className="p-6 flex items-center justify-center h-64">
                 <div className="animate-pulse text-muted-foreground">Loading namespaces...</div>
+            </div>
+        );
+    }
+
+    // Handle no namespaces
+    if (!namespaces.length) {
+        return (
+            <div className="p-6">
+                <PageHeader
+                    icon={HardDriveIcon}
+                    iconColor="text-orange-500"
+                    title="KV Namespaces"
+                    description="Manage your Workers KV key-value storage"
+                />
+                <EmptyState
+                    icon={HardDriveIcon}
+                    title="No KV namespaces configured"
+                    description="Add a KV namespace binding to your wrangler.toml to get started"
+                    className="mt-8"
+                />
             </div>
         );
     }
@@ -122,12 +129,13 @@ export function KVExplorer() {
             <div className="p-6 border-b border-border">
                 <PageHeader
                     icon={HardDriveIcon}
-                    title="KV Store"
-                    description="Key-value storage for caching and configuration"
+                    iconColor="text-orange-500"
+                    title="KV Namespaces"
+                    description="Manage your Workers KV key-value storage"
                     actions={
                         selectedNs && (
-                            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowAddForm(true)}>
-                                <HugeiconsIcon icon={PlusSignIcon} className="size-4 mr-1" />
+                            <Button size="sm" onClick={() => setShowAddForm(true)}>
+                                <HugeiconsIcon icon={Add01Icon} className="size-4 mr-1.5" strokeWidth={2} />
                                 Add Key
                             </Button>
                         )
@@ -137,72 +145,131 @@ export function KVExplorer() {
                 {/* Stats */}
                 <StatsCardGroup className="mt-6">
                     <StatsCard
+                        icon={HardDriveIcon}
+                        iconColor="text-orange-500"
+                        label="Namespaces"
+                        value={namespaces.length}
+                    />
+                    <StatsCard
                         icon={Key01Icon}
-                        label="KEYS"
-                        value={keyCount}
+                        iconColor="text-muted-foreground"
+                        label="Keys"
+                        value={keys.length}
+                        description={selectedNs ? `in ${selectedNs}` : "Select a namespace"}
                     />
                 </StatsCardGroup>
             </div>
 
             <div className="flex-1 flex min-h-0">
-                {/* Keys List */}
-                <div className="w-72 border-r border-border flex flex-col">
-                    {/* Filter */}
+                {/* Namespace List */}
+                <div className="w-56 border-r border-border flex flex-col bg-muted/30">
                     <div className="p-3 border-b border-border">
-                        <SearchInput
-                            value={searchPrefix}
-                            onChange={setSearchPrefix}
-                            placeholder="Filter by prefix..."
-                        />
+                        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                            Namespaces
+                        </span>
                     </div>
-
                     <ScrollArea className="flex-1">
-                        {loadingKeys ? (
-                            <div className="p-4 text-center text-muted-foreground text-sm">Loading keys...</div>
-                        ) : keys.length === 0 ? (
-                            <div className="p-8 text-center">
-                                <HugeiconsIcon icon={Key01Icon} className="size-10 mx-auto text-muted-foreground/30 mb-3" />
-                                <p className="text-sm text-muted-foreground">
-                                    {searchPrefix ? "No keys match your search" : "No keys found"}
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="p-2 space-y-0.5">
-                                {keys.map((key) => (
-                                    <button
-                                        key={key}
-                                        onClick={() => setSelectedKey(key)}
-                                        className={`w-full text-left px-3 py-2.5 rounded-md transition-colors flex items-center justify-between group ${selectedKey === key
-                                                ? "bg-sidebar-accent"
-                                                : "hover:bg-muted"
-                                            }`}
-                                    >
-                                        <div className="flex items-center gap-2 min-w-0">
-                                            <HugeiconsIcon
-                                                icon={Key01Icon}
-                                                className={`size-4 shrink-0 ${selectedKey === key ? "text-green-500" : "text-muted-foreground"}`}
-                                                strokeWidth={2}
-                                            />
-                                            <span className={`font-mono text-xs truncate ${selectedKey === key ? "font-medium" : "text-muted-foreground"}`}>
-                                                {key}
-                                            </span>
-                                        </div>
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                if (selectedNs) {
-                                                    deleteKeyMutation.mutate({ namespace: selectedNs, key });
-                                                }
-                                            }}
-                                            className="p-1 rounded hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
-                                        >
-                                            <HugeiconsIcon icon={Delete02Icon} className="size-3.5 text-destructive" />
-                                        </button>
-                                    </button>
-                                ))}
-                            </div>
-                        )}
+                        <div className="p-2 space-y-1">
+                            {namespaces.map((ns) => (
+                                <button
+                                    key={ns.binding || ns.name} // Adjust based on Protobuf field
+                                    onClick={() => {
+                                        setSelectedNs(ns.name || ns.binding);
+                                        setSelectedKey(null);
+                                    }}
+                                    className={cn(
+                                        "w-full text-left px-3 py-2 rounded-md text-sm flex items-center gap-2 transition-colors",
+                                        (selectedNs === ns.name || selectedNs === ns.binding)
+                                            ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    )}
+                                >
+                                    <HugeiconsIcon
+                                        icon={HardDriveIcon}
+                                        className={cn("size-4", (selectedNs === ns.name || selectedNs === ns.binding) && "text-orange-500")}
+                                        strokeWidth={2}
+                                    />
+                                    {ns.name || ns.binding}
+                                </button>
+                            ))}
+                        </div>
                     </ScrollArea>
+                </div>
+
+                {/* Keys List */}
+                <div className="w-72 border-r border-border flex flex-col bg-muted/10">
+                    {selectedNs ? (
+                        <>
+                            <div className="p-3 border-b border-border">
+                                <SearchInput
+                                    value={searchPrefix}
+                                    onChange={setSearchPrefix}
+                                    placeholder="Filter by prefix..."
+                                    className="h-8"
+                                />
+                            </div>
+                            <ScrollArea className="flex-1">
+                                {loadingKeys ? (
+                                    <div className="p-4 text-center text-muted-foreground text-sm">Loading keys...</div>
+                                ) : keys.length ? (
+                                    <div className="p-2 space-y-0.5">
+                                        {keys.map((key) => (
+                                            <button
+                                                key={key}
+                                                onClick={() => setSelectedKey(key)}
+                                                className={cn(
+                                                    "w-full text-left px-3 py-2.5 rounded-md transition-colors group",
+                                                    selectedKey === key
+                                                        ? "bg-sidebar-accent"
+                                                        : "hover:bg-muted"
+                                                )}
+                                            >
+                                                <div className="flex items-center gap-2">
+                                                    <HugeiconsIcon
+                                                        icon={Key01Icon}
+                                                        className={cn(
+                                                            "size-3.5 flex-shrink-0",
+                                                            selectedKey === key ? "text-orange-500" : "text-muted-foreground"
+                                                        )}
+                                                        strokeWidth={2}
+                                                    />
+                                                    <span
+                                                        className={cn(
+                                                            "font-mono text-xs truncate",
+                                                            selectedKey === key ? "font-medium" : "text-muted-foreground"
+                                                        )}
+                                                    >
+                                                        {key}
+                                                    </span>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="p-4 text-center">
+                                        <p className="text-sm text-muted-foreground">
+                                            {searchPrefix ? "No keys match your search" : "No keys in this namespace"}
+                                        </p>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="mt-3"
+                                            onClick={() => setShowAddForm(true)}
+                                        >
+                                            <HugeiconsIcon icon={Add01Icon} className="size-4 mr-1.5" strokeWidth={2} />
+                                            Add Key
+                                        </Button>
+                                    </div>
+                                )}
+                            </ScrollArea>
+                        </>
+                    ) : (
+                        <div className="flex-1 flex items-center justify-center p-4">
+                            <p className="text-sm text-muted-foreground text-center">
+                                Select a namespace
+                            </p>
+                        </div>
+                    )}
                 </div>
 
                 {/* Value Panel */}
@@ -211,41 +278,31 @@ export function KVExplorer() {
                         <div className="p-6">
                             <div className="max-w-xl space-y-4">
                                 <h3 className="text-sm font-semibold flex items-center gap-2">
-                                    <HugeiconsIcon icon={PlusSignIcon} className="size-4" />
+                                    <HugeiconsIcon icon={Add01Icon} className="size-4" strokeWidth={2} />
                                     Add New Key
                                 </h3>
-                                <div className="space-y-2">
-                                    <Label>Key</Label>
+                                <div>
+                                    <label className="text-xs font-medium text-muted-foreground">Key</label>
                                     <Input
                                         value={newKey}
-                                        onChange={(e) => setNewKey(e.target.value)}
+                                        onChange={(e: any) => setNewKey(e.target.value)}
                                         placeholder="my-key"
-                                        className="font-mono"
+                                        className="mt-1.5 font-mono"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <Label>Value</Label>
+                                <div>
+                                    <label className="text-xs font-medium text-muted-foreground">Value</label>
                                     <textarea
                                         value={newValue}
-                                        onChange={(e) => setNewValue(e.target.value)}
-                                        placeholder="Enter value..."
-                                        className="w-full min-h-32 p-3 rounded-md border border-input bg-background font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+                                        onChange={(e: any) => setNewValue(e.target.value)}
+                                        placeholder="Enter value (plain text or JSON)..."
+                                        className="mt-1.5 w-full min-h-48 p-3 rounded-md border border-input bg-background font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <Label>TTL (seconds, optional)</Label>
-                                    <Input
-                                        value={newTtl}
-                                        onChange={(e) => setNewTtl(e.target.value)}
-                                        placeholder="3600"
-                                        type="number"
-                                    />
-                                </div>
-                                <div className="flex gap-2 pt-2">
+                                <div className="flex gap-2">
                                     <Button
                                         onClick={handleSaveKey}
-                                        disabled={!newKey.trim() || setKeyMutation.isPending}
-                                        className="bg-green-600 hover:bg-green-700"
+                                        disabled={!newKey || !newValue || setKeyMutation.isPending}
                                     >
                                         Save Key
                                     </Button>
@@ -261,26 +318,30 @@ export function KVExplorer() {
                             <div className="px-6 py-4 border-b border-border flex items-start justify-between gap-4">
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
-                                        <HugeiconsIcon icon={Key01Icon} className="size-4 text-green-500 shrink-0" strokeWidth={2} />
+                                        <HugeiconsIcon icon={Key01Icon} className="size-4 text-orange-500 flex-shrink-0" strokeWidth={2} />
                                         <h3 className="font-mono text-sm font-semibold truncate">{selectedKey}</h3>
                                     </div>
                                 </div>
-                                <div className="flex gap-2 shrink-0">
+                                <div className="flex gap-2 flex-shrink-0">
                                     <Button
                                         variant="outline"
                                         size="sm"
                                         onClick={() => copyToClipboard(formattedValue?.formatted || "")}
                                     >
-                                        <HugeiconsIcon icon={Copy01Icon} className="size-4 mr-1.5" />
+                                        <HugeiconsIcon icon={Copy01Icon} className="size-4 mr-1.5" strokeWidth={2} />
                                         Copy
                                     </Button>
                                     <Button
                                         variant="destructive"
                                         size="sm"
-                                        onClick={handleDeleteKey}
+                                        onClick={() => {
+                                            if (selectedNs && selectedKey) {
+                                                deleteKeyMutation.mutate({ namespace: selectedNs, key: selectedKey }, { onSuccess: () => setSelectedKey(null) });
+                                            }
+                                        }}
                                         disabled={deleteKeyMutation.isPending}
                                     >
-                                        <HugeiconsIcon icon={Delete02Icon} className="size-4 mr-1.5" />
+                                        <HugeiconsIcon icon={Delete02Icon} className="size-4 mr-1.5" strokeWidth={2} />
                                         Delete
                                     </Button>
                                 </div>
@@ -302,27 +363,38 @@ export function KVExplorer() {
                                                 </span>
                                             )}
                                         </div>
-                                        <pre className={`p-4 rounded-lg border border-border font-mono text-sm whitespace-pre-wrap break-all overflow-auto max-h-[calc(100vh-400px)] ${formattedValue.isJson ? "bg-muted/50" : "bg-muted/30"}`}>
-                                            {formattedValue.isJson ? (
-                                                <JsonHighlight json={formattedValue.formatted} />
-                                            ) : (
-                                                formattedValue.formatted
-                                            )}
-                                        </pre>
+                                        <div className="relative">
+                                            <pre
+                                                className={cn(
+                                                    "p-4 rounded-lg border border-border font-mono text-sm whitespace-pre-wrap break-all overflow-auto max-h-[calc(100vh-400px)]",
+                                                    formattedValue.isJson ? "bg-muted/50" : "bg-muted/30"
+                                                )}
+                                            >
+                                                {formattedValue.isJson ? (
+                                                    <JsonHighlight json={formattedValue.formatted} />
+                                                ) : (
+                                                    formattedValue.formatted
+                                                )}
+                                            </pre>
+                                        </div>
                                     </div>
                                 ) : (
                                     <div className="text-muted-foreground text-sm">No value</div>
                                 )}
                             </div>
                         </div>
+                    ) : selectedNs ? (
+                        <EmptyState
+                            icon={Key01Icon}
+                            title="Select a key"
+                            description="Choose a key from the list to view its value"
+                        />
                     ) : (
-                        <div className="flex-1 flex items-center justify-center p-4">
-                            <div className="text-center">
-                                <HugeiconsIcon icon={Key01Icon} className="size-12 mx-auto text-muted-foreground/30 mb-3" />
-                                <p className="text-sm font-medium text-muted-foreground">Select a key</p>
-                                <p className="text-xs text-muted-foreground mt-1">Choose a key from the sidebar to view its value</p>
-                            </div>
-                        </div>
+                        <EmptyState
+                            icon={HardDriveIcon}
+                            title="Select a namespace"
+                            description="Choose a namespace from the sidebar to browse keys"
+                        />
                     )}
                 </div>
             </div>
