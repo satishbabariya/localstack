@@ -41,7 +41,7 @@ const navGroups: NavGroup[] = [
             },
             {
                 icon: HardDriveIcon,
-                label: "KV Namespaces",
+                label: "KV",
                 path: "/kv",
                 colorClass: "text-kv",
             },

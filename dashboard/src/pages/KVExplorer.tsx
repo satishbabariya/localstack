@@ -110,12 +110,12 @@ export function KVExplorer() {
                 <PageHeader
                     icon={HardDriveIcon}
                     iconColor="text-orange-500"
-                    title="KV Namespaces"
+                    title="Key-Value Storage"
                     description="Manage your LocalStack KV key-value storage"
                 />
                 <EmptyState
                     icon={HardDriveIcon}
-                    title="No KV namespaces configured"
+                    title="No Key-Value Storage configured"
                     description="Add a KV namespace binding to your wrangler.toml to get started"
                     className="mt-8"
                 />
@@ -130,7 +130,7 @@ export function KVExplorer() {
                 <PageHeader
                     icon={HardDriveIcon}
                     iconColor="text-orange-500"
-                    title="KV Namespaces"
+                    title="Key-Value Storage"
                     description="Manage your LocalStack KV key-value storage"
                     actions={
                         selectedNs && (
@@ -147,7 +147,7 @@ export function KVExplorer() {
                     <StatsCard
                         icon={HardDriveIcon}
                         iconColor="text-orange-500"
-                        label="Namespaces"
+                        label="Keyspaces"
                         value={namespaces.length}
                     />
                     <StatsCard
@@ -165,7 +165,7 @@ export function KVExplorer() {
                 <div className="w-56 border-r border-border flex flex-col bg-muted/30">
                     <div className="p-3 border-b border-border">
                         <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                            Namespaces
+                            Keyspaces
                         </span>
                     </div>
                     <ScrollArea className="flex-1">
@@ -392,8 +392,8 @@ export function KVExplorer() {
                     ) : (
                         <EmptyState
                             icon={HardDriveIcon}
-                            title="Select a namespace"
-                            description="Choose a namespace from the sidebar to browse keys"
+                            title="Select a keyspace"
+                            description="Choose a keyspace from the sidebar to browse keys"
                         />
                     )}
                 </div>
