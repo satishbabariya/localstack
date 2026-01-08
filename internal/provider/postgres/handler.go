@@ -175,9 +175,25 @@ func (p *PostgresProvider) GetTable(ctx context.Context, req *connect.Request[da
 		columns = append(columns, &col)
 	}
 
+	// Get stats
+	var rowCount int64
+	var sizeBytes int64
+	err = p.pool.QueryRow(ctx, `
+		SELECT n_live_tup, pg_total_relation_size(relid)
+		FROM pg_catalog.pg_stat_user_tables
+		WHERE schemaname = 'public' AND relname = $1
+	`, req.Msg.Table).Scan(&rowCount, &sizeBytes)
+	if err != nil {
+		// Just ignore stats error, table might be empty or new
+		rowCount = 0
+		sizeBytes = 0
+	}
+
 	return connect.NewResponse(&databasev1.Table{
-		Name:    req.Msg.Table,
-		Columns: columns,
+		Name:      req.Msg.Table,
+		Columns:   columns,
+		RowCount:  rowCount,
+		SizeBytes: sizeBytes,
 	}), nil
 }
 
