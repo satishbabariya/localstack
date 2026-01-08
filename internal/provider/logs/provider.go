@@ -3,10 +3,13 @@ package logs
 import (
 	"bufio"
 	"context"
+	"io"
 	"log/slog"
 	"net/http"
 	"os/exec"
+	"strings"
 	"sync"
+	"time"
 
 	connect "connectrpc.com/connect"
 	logsv1 "github.com/localstack/localstack/gen/go/localstack/logs/v1"
@@ -121,7 +124,8 @@ func (p *LogsProvider) streamAggregated(ctx context.Context, req *logsv1.StreamL
 			wg.Add(1)
 			go func(container, label string) {
 				defer wg.Done()
-				p.tailCommand(ctx, "docker", []string{"logs", "--follow", "--tail", "50", container}, label, combined)
+				// Add --timestamps (-t) to get log time
+				p.tailCommand(ctx, "docker", []string{"logs", "--follow", "--tail", "50", "-t", container}, label, combined)
 			}(dockerCfg.Container, dockerCfg.Label)
 		}
 	}
@@ -156,7 +160,12 @@ func (p *LogsProvider) tailCommand(ctx context.Context, cmdName string, args []s
 		slog.Error("Failed to get stdout pipe", "error", err, "label", label)
 		return
 	}
-	cmd.Stderr = cmd.Stdout // Merge stderr into stdout
+
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		slog.Error("Failed to get stderr pipe", "error", err, "label", label)
+		return
+	}
 
 	if err := cmd.Start(); err != nil {
 		slog.Error("Failed to start command", "error", err, "label", label)
@@ -171,23 +180,72 @@ func (p *LogsProvider) tailCommand(ctx context.Context, cmdName string, args []s
 		cmd.Wait()
 	}()
 
-	scanner := bufio.NewScanner(stdout)
+	var wg sync.WaitGroup
+	wg.Add(2)
+
+	// Scan Stdout (Default INFO)
+	go p.scanStream(ctx, stdout, label, logsv1.LogLevel_LOG_LEVEL_INFO, ch, &wg)
+
+	// Scan Stderr (Default ERROR)
+	go p.scanStream(ctx, stderr, label, logsv1.LogLevel_LOG_LEVEL_ERROR, ch, &wg)
+
+	wg.Wait()
+}
+
+func (p *LogsProvider) scanStream(ctx context.Context, r io.Reader, label string, defaultLevel logsv1.LogLevel, ch chan<- *logsv1.LogEntry, wg *sync.WaitGroup) {
+	defer wg.Done()
+	scanner := bufio.NewScanner(r)
 	for scanner.Scan() {
 		line := scanner.Text()
+
+		ts, level, msg := p.parseLogLine(line, defaultLevel)
 
 		select {
 		case <-ctx.Done():
 			return
 		case ch <- &logsv1.LogEntry{
 			Service:   label,
-			Level:     logsv1.LogLevel_LOG_LEVEL_INFO,
-			Message:   line,
-			Timestamp: timestamppb.Now(),
+			Level:     level,
+			Message:   msg,
+			Timestamp: ts,
 		}:
 		}
 	}
-
-	if err := scanner.Err(); err != nil {
+	if err := scanner.Err(); err != nil && err != io.EOF {
 		slog.Error("Scanner error", "error", err, "label", label)
 	}
+}
+
+func (p *LogsProvider) parseLogLine(line string, defaultLevel logsv1.LogLevel) (*timestamppb.Timestamp, logsv1.LogLevel, string) {
+	var ts *timestamppb.Timestamp
+	msg := line
+
+	// Attempt to parse RFC3339Nano timestamp at the beginning (Docker -t format)
+	// Format: 2006-01-02T15:04:05.999999999Z Message
+	parts := strings.SplitN(line, " ", 2)
+	if len(parts) > 0 {
+		if parsedTime, err := time.Parse(time.RFC3339Nano, parts[0]); err == nil {
+			ts = timestamppb.New(parsedTime)
+			if len(parts) > 1 {
+				msg = parts[1]
+			} else {
+				msg = ""
+			}
+		}
+	}
+
+	// Heuristic Level Detection
+	// If message explicitly contains trace words, override default level
+	upperMsg := strings.ToUpper(msg)
+	if strings.Contains(upperMsg, "ERROR") || strings.Contains(upperMsg, "ERR]") || strings.Contains(upperMsg, "[ERR]") {
+		defaultLevel = logsv1.LogLevel_LOG_LEVEL_ERROR
+	} else if strings.Contains(upperMsg, "WARN") || strings.Contains(upperMsg, "WRN]") {
+		defaultLevel = logsv1.LogLevel_LOG_LEVEL_WARN
+	}
+
+	if ts == nil {
+		ts = timestamppb.Now()
+	}
+
+	return ts, defaultLevel, msg
 }
