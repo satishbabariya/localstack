@@ -28,6 +28,54 @@ export function useKVNamespaces() {
     });
 }
 
+// List Keys in namespace
+export function useKVKeys(namespace: string, prefix?: string) {
+    return useQuery({
+        queryKey: ["kv-keys", namespace, prefix],
+        queryFn: () => kvClient.listKeys({ namespace, prefix: prefix || "", limit: 1000 }),
+        enabled: !!namespace,
+    });
+}
+
+// Get Key value
+export function useKVGetKey(namespace: string, key: string) {
+    return useQuery({
+        queryKey: ["kv-value", namespace, key],
+        queryFn: () => kvClient.getKey({ namespace, key }),
+        enabled: !!namespace && !!key,
+    });
+}
+
+// Set Key
+export function useKVSetKey() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ namespace, key, value, ttlSeconds }: { namespace: string; key: string; value: string; ttlSeconds?: number }) =>
+            kvClient.setKey({
+                namespace,
+                key,
+                value: new TextEncoder().encode(value),
+                contentType: "text/plain",
+                ttlSeconds: ttlSeconds ? BigInt(ttlSeconds) : undefined,
+            }),
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["kv-keys", variables.namespace] });
+        },
+    });
+}
+
+// Delete Key
+export function useKVDeleteKey() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ namespace, key }: { namespace: string; key: string }) =>
+            kvClient.deleteKey({ namespace, key }),
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["kv-keys", variables.namespace] });
+        },
+    });
+}
+
 // Storage Buckets
 export function useBuckets() {
     return useQuery({
