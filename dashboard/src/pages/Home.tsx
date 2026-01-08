@@ -23,8 +23,8 @@ const services = [
         title: "Databases",
         description: "PostgreSQL databases",
         icon: Database02Icon,
-        colorClass: "text-d1",
-        bgClass: "bg-d1/10",
+        colorClass: "text-database",
+        bgClass: "bg-database/10",
         path: "/databases",
         getCount: (data: any) => data.dbData?.databases?.length ?? 0,
         getItems: (data: any) => data.dbData?.databases?.map((d: any) => d.name) ?? [],
@@ -45,8 +45,8 @@ const services = [
         title: "Storage Buckets",
         description: "MinIO object storage",
         icon: Folder01Icon,
-        colorClass: "text-r2",
-        bgClass: "bg-r2/10",
+        colorClass: "text-storage",
+        bgClass: "bg-storage/10",
         path: "/storage",
         getCount: (data: any) => data.storageData?.buckets?.length ?? 0,
         getItems: (data: any) => data.storageData?.buckets?.map((r: any) => r.name) ?? [],
@@ -103,10 +103,10 @@ export function Home() {
     const allData = { dbData, kvData, storageData };
 
     // Calculate totals
-    const totalD1 = dbData?.databases?.length ?? 0;
+    const totalDB = dbData?.databases?.length ?? 0;
     const totalKV = kvData?.namespaces?.length ?? 0;
-    const totalR2 = storageData?.buckets?.length ?? 0;
-    const totalBindings = totalD1 + totalKV + totalR2;
+    const totalBuckets = storageData?.buckets?.length ?? 0;
+    const totalBindings = totalDB + totalKV + totalBuckets;
 
     return (
         <div className="h-full overflow-auto">
@@ -120,21 +120,21 @@ export function Home() {
                 <StatsCardGroup className="mt-6">
                     <StatsCard
                         icon={Database02Icon}
-                        iconColor="text-d1"
+                        iconColor="text-database"
                         label="Databases"
-                        value={totalD1}
+                        value={totalDB}
                     />
                     <StatsCard
                         icon={HardDriveIcon}
                         iconColor="text-kv"
-                        label="KV Namespaces"
+                        label="Keyspaces"
                         value={totalKV}
                     />
                     <StatsCard
                         icon={Folder01Icon}
-                        iconColor="text-r2"
-                        label="Storage Buckets"
-                        value={totalR2}
+                        iconColor="text-storage"
+                        label="Buckets"
+                        value={totalBuckets}
                     />
                     <StatsCard
                         icon={Settings02Icon}

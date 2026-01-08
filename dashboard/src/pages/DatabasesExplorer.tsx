@@ -2,7 +2,7 @@
  * Databases Explorer Page
  * 
  * Main interface for managing databases, tables, and executing SQL.
- * Loosely adapted from Localflare's D1Explorer.
+ * Loosely adapted from Localflare's Database Explorer.
  */
 
 import { useState, useMemo, useEffect } from 'react'

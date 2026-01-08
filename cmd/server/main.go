@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -18,7 +19,8 @@ import (
 	"github.com/localstack/localstack/internal/provider/logs"
 	"github.com/localstack/localstack/internal/provider/minio"
 	"github.com/localstack/localstack/internal/provider/postgres"
-	"github.com/localstack/localstack/internal/provider/redis"
+	redisProvider "github.com/localstack/localstack/internal/provider/redis"
+	goredis "github.com/redis/go-redis/v9"
 	"github.com/rs/cors"
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
@@ -46,6 +48,15 @@ func run() error {
 
 	mgr := manager.New()
 
+	// Configure structured logging
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	}))
+	slog.SetDefault(logger)
+
+	// Configure Redis Logger
+	goredis.SetLogger(&RedisLogger{logger: logger})
+
 	// Initialize providers based on config
 	var providersList []provider.Provider
 	var initializedProviders []provider.Provider
@@ -54,42 +65,42 @@ func run() error {
 		pg := postgres.New(&cfg.Postgres)
 		providersList = append(providersList, pg)
 	} else {
-		log.Println("PostgreSQL provider is disabled")
+		slog.Info("PostgreSQL provider is disabled")
 	}
 
 	if cfg.Redis.Enabled {
-		rd := redis.New(&cfg.Redis)
+		rd := redisProvider.New(&cfg.Redis)
 		providersList = append(providersList, rd)
 	} else {
-		log.Println("Redis provider is disabled")
+		slog.Info("Redis provider is disabled")
 	}
 
 	if cfg.MinIO.Enabled {
 		mn := minio.New(&cfg.MinIO)
 		providersList = append(providersList, mn)
 	} else {
-		log.Println("MinIO provider is disabled")
+		slog.Info("MinIO provider is disabled")
 	}
 
 	// Initialize each provider - continue on failure with warning
 	for _, p := range providersList {
 		if err := p.Init(ctx); err != nil {
-			log.Printf("WARNING: Failed to init provider %s: %v (continuing without it)", p.Name(), err)
+			slog.Warn("Failed to init provider", "provider", p.Name(), "error", err)
 			continue
 		}
 		initializedProviders = append(initializedProviders, p)
 		mgr.Register(p)
-		log.Printf("Initialized provider: %s", p.Name())
+		slog.Info("Initialized provider", "provider", p.Name())
 	}
 
 	if len(initializedProviders) == 0 {
-		log.Println("WARNING: No providers were successfully initialized")
+		slog.Warn("No providers were successfully initialized")
 	}
 
 	// Logs provider aggregates others
 	logsProvider := logs.New(initializedProviders)
 	if err := logsProvider.Init(ctx); err != nil {
-		log.Printf("WARNING: Failed to init logs provider: %v", err)
+		slog.Warn("Failed to init logs provider", "error", err)
 	} else {
 		mgr.Register(logsProvider)
 	}
@@ -173,33 +184,66 @@ func run() error {
 	addr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           h2c.NewHandler(corsHandler.Handler(mux), &http2.Server{}),
+		Handler:           h2c.NewHandler(loggingMiddleware(corsHandler.Handler(mux)), &http2.Server{}),
 		ReadHeaderTimeout: time.Second * 10,
 	}
 
 	go func() {
 		<-ctx.Done()
-		log.Println("Shutting down...")
+		slog.Info("Shutting down...")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 
 		for _, p := range mgr.All() {
 			if err := p.Shutdown(shutdownCtx); err != nil {
-				log.Printf("Error shutting down provider %s: %v", p.Name(), err)
+				slog.Error("Error shutting down provider", "provider", p.Name(), "error", err)
 			}
 		}
 
 		if err := srv.Shutdown(shutdownCtx); err != nil {
-			log.Printf("Server shutdown error: %v", err)
+			slog.Error("Server shutdown error", "error", err)
 		}
 	}()
 
-	log.Printf("Starting LocalStack on %s", addr)
+	slog.Info("Starting LocalStack", "addr", addr)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		return err
 	}
 
 	return nil
+}
+
+// loggingMiddleware logs HTTP requests
+func loggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		ww := &responseWriter{ResponseWriter: w, code: http.StatusOK}
+		next.ServeHTTP(ww, r)
+
+		// Don't log /status polls excessively if needed, but for now log everything
+		// Filter out /status/stream heartbeats if they become too noisy?
+		// Actually /status/stream is one long request, so it logs on finish (cancel).
+		// /status polls will be logged.
+
+		slog.Info("Request handled",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", ww.code,
+			"duration", time.Since(start),
+			"remote_addr", r.RemoteAddr,
+			"user_agent", r.UserAgent(),
+		)
+	})
+}
+
+type responseWriter struct {
+	http.ResponseWriter
+	code int
+}
+
+func (w *responseWriter) WriteHeader(code int) {
+	w.code = code
+	w.ResponseWriter.WriteHeader(code)
 }
 
 // checkProviderConnection checks if a provider with the given name is healthy
@@ -217,4 +261,12 @@ func checkProviderConnection(providers []provider.Provider, name string, ctx con
 		}
 	}
 	return false
+}
+
+type RedisLogger struct {
+	logger *slog.Logger
+}
+
+func (l *RedisLogger) Printf(ctx context.Context, format string, v ...interface{}) {
+	l.logger.InfoContext(ctx, fmt.Sprintf(format, v...))
 }

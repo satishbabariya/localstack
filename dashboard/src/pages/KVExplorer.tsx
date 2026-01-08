@@ -116,7 +116,7 @@ export function KVExplorer() {
                 <EmptyState
                     icon={HardDriveIcon}
                     title="No Key-Value Storage configured"
-                    description="Add a KV namespace binding to your wrangler.toml to get started"
+                    description="Configure a KV keyspace in your localstack.yaml to get started"
                     className="mt-8"
                 />
             </div>

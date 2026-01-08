@@ -191,7 +191,7 @@ export function StorageExplorer() {
             <div className="p-6 border-b border-border">
                 <PageHeader
                     icon={Folder01Icon}
-                    title="R2 Storage"
+                    title="Object Storage"
                     description="Object storage for files and assets"
                     actions={
                         <div className="flex gap-2">

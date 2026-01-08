@@ -37,7 +37,7 @@ const navGroups: NavGroup[] = [
                 icon: Database02Icon,
                 label: "Databases",
                 path: "/databases",
-                colorClass: "text-d1",
+                colorClass: "text-database",
             },
             {
                 icon: HardDriveIcon,
@@ -49,7 +49,7 @@ const navGroups: NavGroup[] = [
                 icon: Folder01Icon,
                 label: "Storage Buckets",
                 path: "/storage",
-                colorClass: "text-r2",
+                colorClass: "text-storage",
             },
         ],
     },

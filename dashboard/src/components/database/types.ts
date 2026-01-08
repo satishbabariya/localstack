@@ -1,7 +1,7 @@
 /**
  * Database UI Types
  * 
- * Adapted from Localflare D1 components for LocalStack.
+ * Adapted from Localflare Database components for LocalStack.
  */
 
 // ============================================================================

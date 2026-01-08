@@ -28,9 +28,9 @@
   --ring: oklch(0.65 0.18 45);
 
   /* Service-specific colors */
-  --d1-color: oklch(0.55 0.15 250);
+  --database-color: oklch(0.55 0.15 250);
   --kv-color: oklch(0.55 0.18 145);
-  --r2-color: oklch(0.55 0.18 290);
+  --storage-color: oklch(0.55 0.18 290);
   --do-color: oklch(0.65 0.18 85);
   --queues-color: oklch(0.55 0.18 330);
 
@@ -68,9 +68,9 @@
   --ring: oklch(0.70 0.18 45);
 
   /* Service-specific colors */
-  --d1-color: oklch(0.65 0.15 250);
+  --database-color: oklch(0.65 0.15 250);
   --kv-color: oklch(0.65 0.18 145);
-  --r2-color: oklch(0.65 0.18 290);
+  --storage-color: oklch(0.65 0.18 290);
   --do-color: oklch(0.70 0.18 85);
   --queues-color: oklch(0.65 0.18 330);
 
@@ -88,9 +88,9 @@
   --font-sans: "Figtree Variable", sans-serif;
 
   /* Service-specific colors */
-  --color-d1: var(--d1-color);
+  --color-database: var(--database-color);
   --color-kv: var(--kv-color);
-  --color-r2: var(--r2-color);
+  --color-storage: var(--storage-color);
   --color-do: var(--do-color);
   --color-queues: var(--queues-color);
 
