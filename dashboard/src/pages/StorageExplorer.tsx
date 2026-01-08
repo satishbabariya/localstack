@@ -80,7 +80,7 @@ function getFileIcon(filename?: string) {
 export function StorageExplorer() {
     const [selectedBucket, setSelectedBucket] = useState<string | null>(null);
     const [selectedObject, setSelectedObject] = useState<string | null>(null);
-    const [searchPrefix, setSearchPrefix] = useState("");
+    const [currentPath, setCurrentPath] = useState(""); // Current folder path
     const [createBucketOpen, setCreateBucketOpen] = useState(false);
     const [newBucketName, setNewBucketName] = useState("");
     const [uploading, setUploading] = useState(false);
@@ -88,7 +88,8 @@ export function StorageExplorer() {
     const queryClient = useQueryClient();
 
     const { data: bucketsData, isLoading: loadingBuckets } = useBuckets();
-    const { data: objectsData, isLoading: loadingObjects } = useListObjects(selectedBucket || "", searchPrefix);
+    // Use delimiter="/" for folder-like listing, prefix is the current path
+    const { data: objectsData, isLoading: loadingObjects } = useListObjects(selectedBucket || "", currentPath, "/");
     const { data: objectMeta } = useGetObject(selectedBucket || "", selectedObject || "");
 
     const deleteObjectMutation = useDeleteObject();
@@ -171,8 +172,10 @@ export function StorageExplorer() {
 
     const buckets = bucketsData?.buckets || [];
     const objects = objectsData?.objects || [];
+    const folders = objectsData?.commonPrefixes || [];
     const objectCount = objects.length;
-    const totalSize = objects.reduce((acc, obj) => acc + Number(obj.sizeBytes || 0), 0);
+    const folderCount = folders.length;
+    const totalSize = objects.reduce((acc: number, obj: { sizeBytes?: number | bigint }) => acc + Number(obj.sizeBytes || 0), 0);
 
     if (loadingBuckets) {
         return (
@@ -258,8 +261,8 @@ export function StorageExplorer() {
             </div>
 
             <div className="flex-1 flex min-h-0">
-                {/* Bucket List - Only show if more than one bucket */}
-                {buckets.length > 1 && (
+                {/* Bucket List */}
+                {buckets.length > 0 && (
                     <div className="w-48 border-r border-border flex flex-col bg-muted/30">
                         <div className="p-3 border-b border-border">
                             <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
@@ -295,38 +298,81 @@ export function StorageExplorer() {
 
                 {/* Objects List */}
                 <div className="flex-1 flex flex-col border-r border-border">
-                    {/* Filter */}
-                    <div className="p-3 border-b border-border">
-                        <SearchInput
-                            value={searchPrefix}
-                            onChange={setSearchPrefix}
-                            placeholder="Filter by prefix..."
-                        />
+                    {/* Breadcrumb Navigation */}
+                    <div className="p-3 border-b border-border flex items-center gap-1 text-sm">
+                        <button
+                            onClick={() => setCurrentPath("")}
+                            className="text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                            {selectedBucket}
+                        </button>
+                        {currentPath.split("/").filter(Boolean).map((part, idx, arr) => {
+                            const pathUpToHere = arr.slice(0, idx + 1).join("/") + "/";
+                            return (
+                                <span key={pathUpToHere} className="flex items-center gap-1">
+                                    <span className="text-muted-foreground">/</span>
+                                    <button
+                                        onClick={() => setCurrentPath(pathUpToHere)}
+                                        className="text-muted-foreground hover:text-foreground transition-colors"
+                                    >
+                                        {part}
+                                    </button>
+                                </span>
+                            );
+                        })}
                     </div>
 
                     {/* Table Header */}
                     <div className="px-4 py-2 border-b border-border bg-muted/30 grid grid-cols-[1fr_100px_150px_80px] gap-4 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                        <span>Key</span>
+                        <span>Name</span>
                         <span>Size</span>
-                        <span>Uploaded</span>
+                        <span>Modified</span>
                         <span></span>
                     </div>
 
-                    {/* Objects */}
+                    {/* Folders and Objects */}
                     <ScrollArea className="flex-1">
                         {loadingObjects ? (
-                            <div className="p-4 text-center text-muted-foreground text-sm">Loading objects...</div>
-                        ) : objects.length === 0 ? (
+                            <div className="p-4 text-center text-muted-foreground text-sm">Loading...</div>
+                        ) : folders.length === 0 && objects.length === 0 ? (
                             <div className="p-8 text-center">
                                 <HugeiconsIcon icon={File01Icon} className="size-12 mx-auto text-muted-foreground/30 mb-3" />
                                 <p className="text-sm text-muted-foreground">
-                                    {searchPrefix ? "No objects match your search" : "This bucket is empty"}
+                                    {currentPath ? "This folder is empty" : "This bucket is empty"}
                                 </p>
                             </div>
                         ) : (
                             <div>
+                                {/* Folders */}
+                                {folders.map((folderPath) => {
+                                    const folderName = folderPath.replace(currentPath, "").replace(/\/$/, "");
+                                    return (
+                                        <button
+                                            key={folderPath}
+                                            onClick={() => {
+                                                setCurrentPath(folderPath);
+                                                setSelectedObject(null);
+                                            }}
+                                            className="w-full text-left px-4 py-3 grid grid-cols-[1fr_100px_150px_80px] gap-4 items-center border-b border-border/50 transition-colors hover:bg-muted/50"
+                                        >
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <HugeiconsIcon
+                                                    icon={Folder01Icon}
+                                                    className="size-4 shrink-0 text-orange-500"
+                                                    strokeWidth={2}
+                                                />
+                                                <span className="text-sm font-medium truncate">{folderName}/</span>
+                                            </div>
+                                            <span className="text-sm text-muted-foreground">—</span>
+                                            <span className="text-sm text-muted-foreground">—</span>
+                                            <div></div>
+                                        </button>
+                                    );
+                                })}
+                                {/* Files */}
                                 {objects.map((obj) => {
-                                    const FileIcon = getFileIcon(obj.key);
+                                    const fileName = obj.key.replace(currentPath, "");
+                                    const FileIcon = getFileIcon(fileName);
                                     return (
                                         <button
                                             key={obj.key}
@@ -342,7 +388,7 @@ export function StorageExplorer() {
                                                     className={`size-4 shrink-0 ${selectedObject === obj.key ? "text-orange-500" : "text-muted-foreground"}`}
                                                     strokeWidth={2}
                                                 />
-                                                <span className="font-mono text-sm truncate">{obj.key}</span>
+                                                <span className="font-mono text-sm truncate">{fileName}</span>
                                             </div>
                                             <span className="text-sm text-muted-foreground">{formatBytes(obj.sizeBytes)}</span>
                                             <span className="text-sm text-muted-foreground">{formatDate(obj.lastModified)}</span>

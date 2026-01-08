@@ -218,11 +218,11 @@ export function useExplainQuery() {
 
 // ==================== Storage Hooks ====================
 
-// List Objects in a bucket
-export function useListObjects(bucket: string, prefix?: string) {
+// List Objects in a bucket (set delimiter="/" for folder-like listing)
+export function useListObjects(bucket: string, prefix?: string, delimiter?: string) {
     return useQuery({
-        queryKey: ["objects", bucket, prefix],
-        queryFn: () => storageClient.listObjects({ bucket, prefix: prefix || "", limit: 1000 }),
+        queryKey: ["objects", bucket, prefix, delimiter],
+        queryFn: () => storageClient.listObjects({ bucket, prefix: prefix || "", delimiter: delimiter || "", limit: 1000 }),
         enabled: !!bucket,
     });
 }

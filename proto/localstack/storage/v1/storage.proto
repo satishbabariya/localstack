@@ -42,13 +42,15 @@ message DeleteBucketResponse {}
 message ListObjectsRequest {
   string bucket = 1;
   string prefix = 2;
-  string cursor = 3;
-  int32 limit = 4;
+  string delimiter = 3;  // Use "/" for folder-like listing
+  string cursor = 4;
+  int32 limit = 5;
 }
 
 message ListObjectsResponse {
   repeated Object objects = 1;
-  string cursor = 2;
+  repeated string common_prefixes = 2;  // "Folders" when delimiter is used
+  string cursor = 3;
 }
 
 message Object {
