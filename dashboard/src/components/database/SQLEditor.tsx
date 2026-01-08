@@ -20,6 +20,7 @@ import {
     type CompletionResult,
     type Completion,
 } from '@codemirror/autocomplete'
+import { syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { cn } from '@/lib/utils'
 import type { TableSchema, SQLEditorProps } from './types'
@@ -433,9 +434,11 @@ export function SQLEditor({
         return [
             history(),
             EditorView.lineWrapping,
-            // Always include oneDark for syntax highlighting, then override with theme
-            oneDark,
-            themeCompartment.current.of(lightTheme),//dark ? darkTheme : lightTheme),
+            themeCompartment.current.of(
+                dark
+                    ? [oneDark, darkTheme]
+                    : [syntaxHighlighting(defaultHighlightStyle), lightTheme]
+            ),
             cmPlaceholder(placeholder),
             sql({ dialect: SQLite }),
             schemaCompartment.current.of(
@@ -517,7 +520,9 @@ export function SQLEditor({
                 const dark = isDarkMode()
                 viewRef.current.dispatch({
                     effects: themeCompartment.current.reconfigure(
-                        dark ? darkTheme : lightTheme
+                        dark
+                            ? [oneDark, darkTheme]
+                            : [syntaxHighlighting(defaultHighlightStyle), lightTheme]
                     ),
                 })
             }
