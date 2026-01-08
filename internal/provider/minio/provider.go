@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	logsv1 "github.com/localstack/localstack/gen/go/localstack/logs/v1"
 	storagev1 "github.com/localstack/localstack/gen/go/localstack/storage/v1"
 	"github.com/localstack/localstack/gen/go/localstack/storage/v1/storagev1connect"
+	"github.com/localstack/localstack/internal/config"
 	"github.com/localstack/localstack/internal/provider"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
@@ -20,10 +22,13 @@ import (
 type MinioProvider struct {
 	mu     sync.RWMutex
 	client *minio.Client
+	cfg    *config.MinIOConfig
 }
 
-func New() *MinioProvider {
-	return &MinioProvider{}
+func New(cfg *config.MinIOConfig) *MinioProvider {
+	return &MinioProvider{
+		cfg: cfg,
+	}
 }
 
 func (p *MinioProvider) Name() string {
@@ -35,15 +40,10 @@ func (p *MinioProvider) Version() string {
 }
 
 func (p *MinioProvider) Init(ctx context.Context) error {
-	endpoint := "localhost:9100"
-	accessKeyID := "minioadmin"
-	secretAccessKey := "minioadmin"
-	useSSL := false
-
 	// Initialize minio client object.
-	minioClient, err := minio.New(endpoint, &minio.Options{
-		Creds:  credentials.NewStaticV4(accessKeyID, secretAccessKey, ""),
-		Secure: useSSL,
+	minioClient, err := minio.New(p.cfg.Endpoint, &minio.Options{
+		Creds:  credentials.NewStaticV4(p.cfg.AccessKey, p.cfg.SecretKey, ""),
+		Secure: p.cfg.UseSSL,
 	})
 	if err != nil {
 		return fmt.Errorf("failed to create minio client: %w", err)
@@ -162,15 +162,33 @@ func (p *MinioProvider) DeleteBucket(ctx context.Context, req *connect.Request[s
 
 func (p *MinioProvider) ListObjects(ctx context.Context, req *connect.Request[storagev1.ListObjectsRequest]) (*connect.Response[storagev1.ListObjectsResponse], error) {
 	var objects []*storagev1.Object
+	var commonPrefixes []string
+
+	// When delimiter is set, we get folder-like behavior
+	recursive := req.Msg.Delimiter == ""
+
 	objectCh := p.client.ListObjects(ctx, req.Msg.Bucket, minio.ListObjectsOptions{
 		Prefix:    req.Msg.Prefix,
-		Recursive: true,
+		Recursive: recursive,
 	})
+
+	seenPrefixes := make(map[string]bool)
 
 	for obj := range objectCh {
 		if obj.Err != nil {
 			return nil, connect.NewError(connect.CodeInternal, obj.Err)
 		}
+
+		// When using delimiter, minio returns "folder" entries with trailing slash and 0 size
+		if !recursive && strings.HasSuffix(obj.Key, "/") && obj.Size == 0 {
+			// This is a "folder" prefix
+			if !seenPrefixes[obj.Key] {
+				seenPrefixes[obj.Key] = true
+				commonPrefixes = append(commonPrefixes, obj.Key)
+			}
+			continue
+		}
+
 		objects = append(objects, &storagev1.Object{
 			Key:          obj.Key,
 			SizeBytes:    obj.Size,
@@ -180,7 +198,8 @@ func (p *MinioProvider) ListObjects(ctx context.Context, req *connect.Request[st
 	}
 
 	return connect.NewResponse(&storagev1.ListObjectsResponse{
-		Objects: objects,
+		Objects:        objects,
+		CommonPrefixes: commonPrefixes,
 	}), nil
 }
 

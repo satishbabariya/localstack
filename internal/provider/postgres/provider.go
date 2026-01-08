@@ -11,6 +11,7 @@ import (
 	databasev1 "github.com/localstack/localstack/gen/go/localstack/database/v1"
 	"github.com/localstack/localstack/gen/go/localstack/database/v1/databasev1connect"
 	logsv1 "github.com/localstack/localstack/gen/go/localstack/logs/v1"
+	"github.com/localstack/localstack/internal/config"
 	"github.com/localstack/localstack/internal/provider"
 )
 
@@ -18,11 +19,13 @@ type PostgresProvider struct {
 	mu        sync.RWMutex
 	databases map[string]*databasev1.Database
 	pool      *pgxpool.Pool
+	cfg       *config.PostgresConfig
 }
 
-func New() *PostgresProvider {
+func New(cfg *config.PostgresConfig) *PostgresProvider {
 	return &PostgresProvider{
 		databases: make(map[string]*databasev1.Database),
+		cfg:       cfg,
 	}
 }
 
@@ -35,13 +38,13 @@ func (p *PostgresProvider) Version() string {
 }
 
 func (p *PostgresProvider) Init(ctx context.Context) error {
-	connStr := "postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable"
-	config, err := pgxpool.ParseConfig(connStr)
+	connStr := p.cfg.ConnectionString()
+	pgConfig, err := pgxpool.ParseConfig(connStr)
 	if err != nil {
 		return fmt.Errorf("failed to parse postgres config: %w", err)
 	}
 
-	pool, err := pgxpool.NewWithConfig(ctx, config)
+	pool, err := pgxpool.NewWithConfig(ctx, pgConfig)
 	if err != nil {
 		return fmt.Errorf("failed to connect to postgres: %w", err)
 	}

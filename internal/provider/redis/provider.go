@@ -11,6 +11,7 @@ import (
 	kvv1 "github.com/localstack/localstack/gen/go/localstack/kv/v1"
 	"github.com/localstack/localstack/gen/go/localstack/kv/v1/kvv1connect"
 	logsv1 "github.com/localstack/localstack/gen/go/localstack/logs/v1"
+	"github.com/localstack/localstack/internal/config"
 	"github.com/localstack/localstack/internal/provider"
 	"github.com/redis/go-redis/v9"
 )
@@ -18,10 +19,13 @@ import (
 type RedisProvider struct {
 	mu     sync.RWMutex
 	client *redis.Client
+	cfg    *config.RedisConfig
 }
 
-func New() *RedisProvider {
-	return &RedisProvider{}
+func New(cfg *config.RedisConfig) *RedisProvider {
+	return &RedisProvider{
+		cfg: cfg,
+	}
 }
 
 func (p *RedisProvider) Name() string {
@@ -33,9 +37,22 @@ func (p *RedisProvider) Version() string {
 }
 
 func (p *RedisProvider) Init(ctx context.Context) error {
-	p.client = redis.NewClient(&redis.Options{
-		Addr: "localhost:6379",
-	})
+	opts := &redis.Options{
+		Addr:     p.cfg.Address(),
+		Password: p.cfg.Password,
+		DB:       p.cfg.DB,
+	}
+
+	// If URL is provided, parse it instead
+	if p.cfg.URL != "" {
+		parsed, err := redis.ParseURL(p.cfg.URL)
+		if err != nil {
+			return fmt.Errorf("failed to parse redis URL: %w", err)
+		}
+		opts = parsed
+	}
+
+	p.client = redis.NewClient(opts)
 	return p.client.Ping(ctx).Err()
 }
 

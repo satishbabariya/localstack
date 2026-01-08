@@ -1,0 +1,45 @@
+# LocalStack Configuration
+# All values can be overridden by environment variables using LOCALSTACK_ prefix
+# e.g., LOCALSTACK_SERVER_PORT=9090, LOCALSTACK_POSTGRES_HOST=db.example.com
+
+server:
+  host: "0.0.0.0"
+  port: 8080
+  cors:
+    allowed_origins:
+      - "http://localhost:5173"
+      - "http://localhost:5174"
+      - "http://localhost:5175"
+      - "http://localhost:5176"
+      - "http://localhost:3000"
+
+# PostgreSQL / Database provider
+postgres:
+  enabled: true
+  host: "localhost"
+  port: 5432
+  user: "postgres"
+  password: "postgres"
+  database: "postgres"
+  ssl_mode: "disable"
+  # Or use connection string directly (takes precedence over individual fields):
+  # url: "postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable"
+
+# Redis / KV provider
+redis:
+  enabled: true
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 0
+  # Or use URL (takes precedence over individual fields):
+  # url: "redis://localhost:6379"
+
+# MinIO / Storage provider
+minio:
+  enabled: true
+  endpoint: "localhost:9000"
+  access_key: "minioadmin"
+  secret_key: "minioadmin"
+  use_ssl: false
+  region: "us-east-1"
