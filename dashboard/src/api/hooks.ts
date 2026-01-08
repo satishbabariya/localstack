@@ -277,3 +277,29 @@ export function useDeleteBucket() {
         },
     });
 }
+
+export type ProviderStatus = {
+    enabled: boolean;
+    connected: boolean;
+};
+
+export type SystemStatus = {
+    postgres: ProviderStatus;
+    redis: ProviderStatus;
+    minio: ProviderStatus;
+};
+
+// Get System Status
+export function useSystemStatus() {
+    return useQuery({
+        queryKey: ["status"],
+        queryFn: async (): Promise<SystemStatus> => {
+            const res = await fetch("http://localhost:8080/status");
+            if (!res.ok) {
+                throw new Error("Failed to fetch status");
+            }
+            return res.json();
+        },
+        refetchInterval: 5000,
+    });
+}

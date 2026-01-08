@@ -15,7 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { useDatabases, useKVNamespaces, useBuckets } from "@/api/hooks";
+import { useDatabases, useKVNamespaces, useBuckets, useSystemStatus } from "@/api/hooks";
 
 interface NavItem {
     icon: IconSvgElement;
@@ -89,6 +89,7 @@ export function Sidebar() {
     const { data: dbData } = useDatabases();
     const { data: kvData } = useKVNamespaces();
     const { data: storageData } = useBuckets();
+    const { data: statusData } = useSystemStatus();
 
     const getCount = (path: string): number => {
         switch (path) {
@@ -171,6 +172,22 @@ export function Sidebar() {
                             <div className="space-y-0.5">
                                 {group.items.map((item) => {
                                     const count = getCount(item.path);
+
+                                    // Determine status
+                                    let statusColor = null;
+                                    if (statusData) {
+                                        let providerStatus = null;
+                                        if (item.path === "/databases") providerStatus = statusData.postgres;
+                                        else if (item.path === "/kv") providerStatus = statusData.redis;
+                                        else if (item.path === "/storage") providerStatus = statusData.minio;
+
+                                        if (providerStatus) {
+                                            if (!providerStatus.enabled) statusColor = "bg-muted-foreground/30";
+                                            else if (providerStatus.connected) statusColor = "bg-green-500";
+                                            else statusColor = "bg-red-500";
+                                        }
+                                    }
+
                                     return (
                                         <NavLink
                                             key={item.path}
@@ -187,14 +204,19 @@ export function Sidebar() {
                                         >
                                             {({ isActive }) => (
                                                 <>
-                                                    <HugeiconsIcon
-                                                        icon={item.icon}
-                                                        className={cn(
-                                                            "size-4 shrink-0",
-                                                            isActive ? item.colorClass : ""
+                                                    <div className="relative">
+                                                        <HugeiconsIcon
+                                                            icon={item.icon}
+                                                            className={cn(
+                                                                "size-4 shrink-0",
+                                                                isActive ? item.colorClass : ""
+                                                            )}
+                                                            strokeWidth={2}
+                                                        />
+                                                        {statusColor && (
+                                                            <div className={cn("absolute -bottom-0.5 -right-0.5 size-2 rounded-full ring-1 ring-sidebar border-1 border-sidebar", statusColor)} />
                                                         )}
-                                                        strokeWidth={2}
-                                                    />
+                                                    </div>
                                                     {!isCollapsed && (
                                                         <>
                                                             <span className="flex-1 truncate">{item.label}</span>

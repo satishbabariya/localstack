@@ -31,7 +31,7 @@ const services = [
     },
     {
         key: "kv",
-        title: "KV Namespaces",
+        title: "KV Storage",
         description: "Redis-backed storage",
         icon: HardDriveIcon,
         colorClass: "text-kv",
