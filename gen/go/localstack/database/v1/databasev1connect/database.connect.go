@@ -87,6 +87,29 @@ const (
 	TableDataServiceExplainQueryProcedure = "/localstack.database.v1.TableDataService/ExplainQuery"
 )
 
+// These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
+var (
+	databaseServiceServiceDescriptor                  = v1.File_proto_localstack_database_v1_database_proto.Services().ByName("DatabaseService")
+	databaseServiceListDatabasesMethodDescriptor      = databaseServiceServiceDescriptor.Methods().ByName("ListDatabases")
+	databaseServiceCreateDatabaseMethodDescriptor     = databaseServiceServiceDescriptor.Methods().ByName("CreateDatabase")
+	databaseServiceGetDatabaseMethodDescriptor        = databaseServiceServiceDescriptor.Methods().ByName("GetDatabase")
+	databaseServiceDeleteDatabaseMethodDescriptor     = databaseServiceServiceDescriptor.Methods().ByName("DeleteDatabase")
+	databaseServiceListSchemasMethodDescriptor        = databaseServiceServiceDescriptor.Methods().ByName("ListSchemas")
+	databaseServiceListTablesMethodDescriptor         = databaseServiceServiceDescriptor.Methods().ByName("ListTables")
+	databaseServiceGetTableMethodDescriptor           = databaseServiceServiceDescriptor.Methods().ByName("GetTable")
+	databaseServiceExecuteQueryMethodDescriptor       = databaseServiceServiceDescriptor.Methods().ByName("ExecuteQuery")
+	databaseServiceStreamQueryHistoryMethodDescriptor = databaseServiceServiceDescriptor.Methods().ByName("StreamQueryHistory")
+	tableDataServiceServiceDescriptor                 = v1.File_proto_localstack_database_v1_database_proto.Services().ByName("TableDataService")
+	tableDataServiceListRowsMethodDescriptor          = tableDataServiceServiceDescriptor.Methods().ByName("ListRows")
+	tableDataServiceGetRowMethodDescriptor            = tableDataServiceServiceDescriptor.Methods().ByName("GetRow")
+	tableDataServiceCreateRowMethodDescriptor         = tableDataServiceServiceDescriptor.Methods().ByName("CreateRow")
+	tableDataServiceUpdateRowMethodDescriptor         = tableDataServiceServiceDescriptor.Methods().ByName("UpdateRow")
+	tableDataServiceDeleteRowsMethodDescriptor        = tableDataServiceServiceDescriptor.Methods().ByName("DeleteRows")
+	tableDataServiceGenerateDummyDataMethodDescriptor = tableDataServiceServiceDescriptor.Methods().ByName("GenerateDummyData")
+	tableDataServiceGetAutocompleteMethodDescriptor   = tableDataServiceServiceDescriptor.Methods().ByName("GetAutocomplete")
+	tableDataServiceExplainQueryMethodDescriptor      = tableDataServiceServiceDescriptor.Methods().ByName("ExplainQuery")
+)
+
 // DatabaseServiceClient is a client for the localstack.database.v1.DatabaseService service.
 type DatabaseServiceClient interface {
 	ListDatabases(context.Context, *connect.Request[v1.ListDatabasesRequest]) (*connect.Response[v1.ListDatabasesResponse], error)
@@ -109,60 +132,59 @@ type DatabaseServiceClient interface {
 // http://api.acme.com or https://acme.com/grpc).
 func NewDatabaseServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) DatabaseServiceClient {
 	baseURL = strings.TrimRight(baseURL, "/")
-	databaseServiceMethods := v1.File_proto_localstack_database_v1_database_proto.Services().ByName("DatabaseService").Methods()
 	return &databaseServiceClient{
 		listDatabases: connect.NewClient[v1.ListDatabasesRequest, v1.ListDatabasesResponse](
 			httpClient,
 			baseURL+DatabaseServiceListDatabasesProcedure,
-			connect.WithSchema(databaseServiceMethods.ByName("ListDatabases")),
+			connect.WithSchema(databaseServiceListDatabasesMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		createDatabase: connect.NewClient[v1.CreateDatabaseRequest, v1.Database](
 			httpClient,
 			baseURL+DatabaseServiceCreateDatabaseProcedure,
-			connect.WithSchema(databaseServiceMethods.ByName("CreateDatabase")),
+			connect.WithSchema(databaseServiceCreateDatabaseMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getDatabase: connect.NewClient[v1.GetDatabaseRequest, v1.Database](
 			httpClient,
 			baseURL+DatabaseServiceGetDatabaseProcedure,
-			connect.WithSchema(databaseServiceMethods.ByName("GetDatabase")),
+			connect.WithSchema(databaseServiceGetDatabaseMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		deleteDatabase: connect.NewClient[v1.DeleteDatabaseRequest, v1.DeleteDatabaseResponse](
 			httpClient,
 			baseURL+DatabaseServiceDeleteDatabaseProcedure,
-			connect.WithSchema(databaseServiceMethods.ByName("DeleteDatabase")),
+			connect.WithSchema(databaseServiceDeleteDatabaseMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		listSchemas: connect.NewClient[v1.ListSchemasRequest, v1.ListSchemasResponse](
 			httpClient,
 			baseURL+DatabaseServiceListSchemasProcedure,
-			connect.WithSchema(databaseServiceMethods.ByName("ListSchemas")),
+			connect.WithSchema(databaseServiceListSchemasMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		listTables: connect.NewClient[v1.ListTablesRequest, v1.ListTablesResponse](
 			httpClient,
 			baseURL+DatabaseServiceListTablesProcedure,
-			connect.WithSchema(databaseServiceMethods.ByName("ListTables")),
+			connect.WithSchema(databaseServiceListTablesMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getTable: connect.NewClient[v1.GetTableRequest, v1.Table](
 			httpClient,
 			baseURL+DatabaseServiceGetTableProcedure,
-			connect.WithSchema(databaseServiceMethods.ByName("GetTable")),
+			connect.WithSchema(databaseServiceGetTableMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		executeQuery: connect.NewClient[v1.ExecuteQueryRequest, v1.QueryResult](
 			httpClient,
 			baseURL+DatabaseServiceExecuteQueryProcedure,
-			connect.WithSchema(databaseServiceMethods.ByName("ExecuteQuery")),
+			connect.WithSchema(databaseServiceExecuteQueryMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		streamQueryHistory: connect.NewClient[v1.StreamQueryHistoryRequest, v1.QueryHistoryEntry](
 			httpClient,
 			baseURL+DatabaseServiceStreamQueryHistoryProcedure,
-			connect.WithSchema(databaseServiceMethods.ByName("StreamQueryHistory")),
+			connect.WithSchema(databaseServiceStreamQueryHistoryMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -246,59 +268,58 @@ type DatabaseServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewDatabaseServiceHandler(svc DatabaseServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	databaseServiceMethods := v1.File_proto_localstack_database_v1_database_proto.Services().ByName("DatabaseService").Methods()
 	databaseServiceListDatabasesHandler := connect.NewUnaryHandler(
 		DatabaseServiceListDatabasesProcedure,
 		svc.ListDatabases,
-		connect.WithSchema(databaseServiceMethods.ByName("ListDatabases")),
+		connect.WithSchema(databaseServiceListDatabasesMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	databaseServiceCreateDatabaseHandler := connect.NewUnaryHandler(
 		DatabaseServiceCreateDatabaseProcedure,
 		svc.CreateDatabase,
-		connect.WithSchema(databaseServiceMethods.ByName("CreateDatabase")),
+		connect.WithSchema(databaseServiceCreateDatabaseMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	databaseServiceGetDatabaseHandler := connect.NewUnaryHandler(
 		DatabaseServiceGetDatabaseProcedure,
 		svc.GetDatabase,
-		connect.WithSchema(databaseServiceMethods.ByName("GetDatabase")),
+		connect.WithSchema(databaseServiceGetDatabaseMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	databaseServiceDeleteDatabaseHandler := connect.NewUnaryHandler(
 		DatabaseServiceDeleteDatabaseProcedure,
 		svc.DeleteDatabase,
-		connect.WithSchema(databaseServiceMethods.ByName("DeleteDatabase")),
+		connect.WithSchema(databaseServiceDeleteDatabaseMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	databaseServiceListSchemasHandler := connect.NewUnaryHandler(
 		DatabaseServiceListSchemasProcedure,
 		svc.ListSchemas,
-		connect.WithSchema(databaseServiceMethods.ByName("ListSchemas")),
+		connect.WithSchema(databaseServiceListSchemasMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	databaseServiceListTablesHandler := connect.NewUnaryHandler(
 		DatabaseServiceListTablesProcedure,
 		svc.ListTables,
-		connect.WithSchema(databaseServiceMethods.ByName("ListTables")),
+		connect.WithSchema(databaseServiceListTablesMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	databaseServiceGetTableHandler := connect.NewUnaryHandler(
 		DatabaseServiceGetTableProcedure,
 		svc.GetTable,
-		connect.WithSchema(databaseServiceMethods.ByName("GetTable")),
+		connect.WithSchema(databaseServiceGetTableMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	databaseServiceExecuteQueryHandler := connect.NewUnaryHandler(
 		DatabaseServiceExecuteQueryProcedure,
 		svc.ExecuteQuery,
-		connect.WithSchema(databaseServiceMethods.ByName("ExecuteQuery")),
+		connect.WithSchema(databaseServiceExecuteQueryMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	databaseServiceStreamQueryHistoryHandler := connect.NewServerStreamHandler(
 		DatabaseServiceStreamQueryHistoryProcedure,
 		svc.StreamQueryHistory,
-		connect.WithSchema(databaseServiceMethods.ByName("StreamQueryHistory")),
+		connect.WithSchema(databaseServiceStreamQueryHistoryMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/localstack.database.v1.DatabaseService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -387,54 +408,53 @@ type TableDataServiceClient interface {
 // http://api.acme.com or https://acme.com/grpc).
 func NewTableDataServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) TableDataServiceClient {
 	baseURL = strings.TrimRight(baseURL, "/")
-	tableDataServiceMethods := v1.File_proto_localstack_database_v1_database_proto.Services().ByName("TableDataService").Methods()
 	return &tableDataServiceClient{
 		listRows: connect.NewClient[v1.ListRowsRequest, v1.ListRowsResponse](
 			httpClient,
 			baseURL+TableDataServiceListRowsProcedure,
-			connect.WithSchema(tableDataServiceMethods.ByName("ListRows")),
+			connect.WithSchema(tableDataServiceListRowsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getRow: connect.NewClient[v1.GetRowRequest, v1.Row](
 			httpClient,
 			baseURL+TableDataServiceGetRowProcedure,
-			connect.WithSchema(tableDataServiceMethods.ByName("GetRow")),
+			connect.WithSchema(tableDataServiceGetRowMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		createRow: connect.NewClient[v1.CreateRowRequest, v1.Row](
 			httpClient,
 			baseURL+TableDataServiceCreateRowProcedure,
-			connect.WithSchema(tableDataServiceMethods.ByName("CreateRow")),
+			connect.WithSchema(tableDataServiceCreateRowMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		updateRow: connect.NewClient[v1.UpdateRowRequest, v1.Row](
 			httpClient,
 			baseURL+TableDataServiceUpdateRowProcedure,
-			connect.WithSchema(tableDataServiceMethods.ByName("UpdateRow")),
+			connect.WithSchema(tableDataServiceUpdateRowMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		deleteRows: connect.NewClient[v1.DeleteRowsRequest, v1.DeleteRowsResponse](
 			httpClient,
 			baseURL+TableDataServiceDeleteRowsProcedure,
-			connect.WithSchema(tableDataServiceMethods.ByName("DeleteRows")),
+			connect.WithSchema(tableDataServiceDeleteRowsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		generateDummyData: connect.NewClient[v1.GenerateDummyDataRequest, v1.GenerateDummyDataResponse](
 			httpClient,
 			baseURL+TableDataServiceGenerateDummyDataProcedure,
-			connect.WithSchema(tableDataServiceMethods.ByName("GenerateDummyData")),
+			connect.WithSchema(tableDataServiceGenerateDummyDataMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getAutocomplete: connect.NewClient[v1.GetAutocompleteRequest, v1.AutocompleteResponse](
 			httpClient,
 			baseURL+TableDataServiceGetAutocompleteProcedure,
-			connect.WithSchema(tableDataServiceMethods.ByName("GetAutocomplete")),
+			connect.WithSchema(tableDataServiceGetAutocompleteMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		explainQuery: connect.NewClient[v1.ExplainQueryRequest, v1.ExplainQueryResponse](
 			httpClient,
 			baseURL+TableDataServiceExplainQueryProcedure,
-			connect.WithSchema(tableDataServiceMethods.ByName("ExplainQuery")),
+			connect.WithSchema(tableDataServiceExplainQueryMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -511,53 +531,52 @@ type TableDataServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewTableDataServiceHandler(svc TableDataServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	tableDataServiceMethods := v1.File_proto_localstack_database_v1_database_proto.Services().ByName("TableDataService").Methods()
 	tableDataServiceListRowsHandler := connect.NewUnaryHandler(
 		TableDataServiceListRowsProcedure,
 		svc.ListRows,
-		connect.WithSchema(tableDataServiceMethods.ByName("ListRows")),
+		connect.WithSchema(tableDataServiceListRowsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	tableDataServiceGetRowHandler := connect.NewUnaryHandler(
 		TableDataServiceGetRowProcedure,
 		svc.GetRow,
-		connect.WithSchema(tableDataServiceMethods.ByName("GetRow")),
+		connect.WithSchema(tableDataServiceGetRowMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	tableDataServiceCreateRowHandler := connect.NewUnaryHandler(
 		TableDataServiceCreateRowProcedure,
 		svc.CreateRow,
-		connect.WithSchema(tableDataServiceMethods.ByName("CreateRow")),
+		connect.WithSchema(tableDataServiceCreateRowMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	tableDataServiceUpdateRowHandler := connect.NewUnaryHandler(
 		TableDataServiceUpdateRowProcedure,
 		svc.UpdateRow,
-		connect.WithSchema(tableDataServiceMethods.ByName("UpdateRow")),
+		connect.WithSchema(tableDataServiceUpdateRowMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	tableDataServiceDeleteRowsHandler := connect.NewUnaryHandler(
 		TableDataServiceDeleteRowsProcedure,
 		svc.DeleteRows,
-		connect.WithSchema(tableDataServiceMethods.ByName("DeleteRows")),
+		connect.WithSchema(tableDataServiceDeleteRowsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	tableDataServiceGenerateDummyDataHandler := connect.NewUnaryHandler(
 		TableDataServiceGenerateDummyDataProcedure,
 		svc.GenerateDummyData,
-		connect.WithSchema(tableDataServiceMethods.ByName("GenerateDummyData")),
+		connect.WithSchema(tableDataServiceGenerateDummyDataMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	tableDataServiceGetAutocompleteHandler := connect.NewUnaryHandler(
 		TableDataServiceGetAutocompleteProcedure,
 		svc.GetAutocomplete,
-		connect.WithSchema(tableDataServiceMethods.ByName("GetAutocomplete")),
+		connect.WithSchema(tableDataServiceGetAutocompleteMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	tableDataServiceExplainQueryHandler := connect.NewUnaryHandler(
 		TableDataServiceExplainQueryProcedure,
 		svc.ExplainQuery,
-		connect.WithSchema(tableDataServiceMethods.ByName("ExplainQuery")),
+		connect.WithSchema(tableDataServiceExplainQueryMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/localstack.database.v1.TableDataService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

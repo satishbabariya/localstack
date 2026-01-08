@@ -2,6 +2,7 @@ package logs
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"sync"
 
@@ -64,19 +65,25 @@ func (p *LogsProvider) QueryLogs(ctx context.Context, req *connect.Request[logsv
 }
 
 func (p *LogsProvider) streamAggregated(ctx context.Context, req *logsv1.StreamLogsRequest, stream *connect.ServerStream[logsv1.LogEntry]) error {
+	slog.Info("StreamLogs started", "follow", req.Follow)
+	defer slog.Info("StreamLogs finished")
+
 	// Aggregate logs from all providers
 	var wg sync.WaitGroup
 	combined := make(chan *logsv1.LogEntry)
 
+	count := 0
 	for _, pr := range p.providers {
 		if pr.Name() == "logs" {
 			continue
 		}
+		count++
 		wg.Add(1)
 		go func(pr provider.Provider) {
 			defer wg.Done()
 			ch, err := pr.GetLogStream(ctx, req)
 			if err != nil {
+				slog.Error("GetLogStream failed", "provider", pr.Name(), "error", err)
 				return
 			}
 			for entry := range ch {
@@ -89,6 +96,11 @@ func (p *LogsProvider) streamAggregated(ctx context.Context, req *logsv1.StreamL
 		}(pr)
 	}
 
+	if count == 0 {
+		slog.Warn("No providers available for logs")
+		return nil
+	}
+
 	go func() {
 		wg.Wait()
 		close(combined)
@@ -96,6 +108,7 @@ func (p *LogsProvider) streamAggregated(ctx context.Context, req *logsv1.StreamL
 
 	for entry := range combined {
 		if err := stream.Send(entry); err != nil {
+			slog.Error("Stream send failed", "error", err)
 			return err
 		}
 	}

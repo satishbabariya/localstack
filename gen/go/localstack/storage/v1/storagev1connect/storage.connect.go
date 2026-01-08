@@ -56,6 +56,18 @@ const (
 	StorageServiceDeleteObjectProcedure = "/localstack.storage.v1.StorageService/DeleteObject"
 )
 
+// These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
+var (
+	storageServiceServiceDescriptor               = v1.File_proto_localstack_storage_v1_storage_proto.Services().ByName("StorageService")
+	storageServiceListBucketsMethodDescriptor     = storageServiceServiceDescriptor.Methods().ByName("ListBuckets")
+	storageServiceCreateBucketMethodDescriptor    = storageServiceServiceDescriptor.Methods().ByName("CreateBucket")
+	storageServiceDeleteBucketMethodDescriptor    = storageServiceServiceDescriptor.Methods().ByName("DeleteBucket")
+	storageServiceListObjectsMethodDescriptor     = storageServiceServiceDescriptor.Methods().ByName("ListObjects")
+	storageServiceGetObjectMethodDescriptor       = storageServiceServiceDescriptor.Methods().ByName("GetObject")
+	storageServiceGetPresignedUrlMethodDescriptor = storageServiceServiceDescriptor.Methods().ByName("GetPresignedUrl")
+	storageServiceDeleteObjectMethodDescriptor    = storageServiceServiceDescriptor.Methods().ByName("DeleteObject")
+)
+
 // StorageServiceClient is a client for the localstack.storage.v1.StorageService service.
 type StorageServiceClient interface {
 	ListBuckets(context.Context, *connect.Request[v1.ListBucketsRequest]) (*connect.Response[v1.ListBucketsResponse], error)
@@ -76,48 +88,47 @@ type StorageServiceClient interface {
 // http://api.acme.com or https://acme.com/grpc).
 func NewStorageServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) StorageServiceClient {
 	baseURL = strings.TrimRight(baseURL, "/")
-	storageServiceMethods := v1.File_proto_localstack_storage_v1_storage_proto.Services().ByName("StorageService").Methods()
 	return &storageServiceClient{
 		listBuckets: connect.NewClient[v1.ListBucketsRequest, v1.ListBucketsResponse](
 			httpClient,
 			baseURL+StorageServiceListBucketsProcedure,
-			connect.WithSchema(storageServiceMethods.ByName("ListBuckets")),
+			connect.WithSchema(storageServiceListBucketsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		createBucket: connect.NewClient[v1.CreateBucketRequest, v1.Bucket](
 			httpClient,
 			baseURL+StorageServiceCreateBucketProcedure,
-			connect.WithSchema(storageServiceMethods.ByName("CreateBucket")),
+			connect.WithSchema(storageServiceCreateBucketMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		deleteBucket: connect.NewClient[v1.DeleteBucketRequest, v1.DeleteBucketResponse](
 			httpClient,
 			baseURL+StorageServiceDeleteBucketProcedure,
-			connect.WithSchema(storageServiceMethods.ByName("DeleteBucket")),
+			connect.WithSchema(storageServiceDeleteBucketMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		listObjects: connect.NewClient[v1.ListObjectsRequest, v1.ListObjectsResponse](
 			httpClient,
 			baseURL+StorageServiceListObjectsProcedure,
-			connect.WithSchema(storageServiceMethods.ByName("ListObjects")),
+			connect.WithSchema(storageServiceListObjectsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getObject: connect.NewClient[v1.GetObjectRequest, v1.Object](
 			httpClient,
 			baseURL+StorageServiceGetObjectProcedure,
-			connect.WithSchema(storageServiceMethods.ByName("GetObject")),
+			connect.WithSchema(storageServiceGetObjectMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getPresignedUrl: connect.NewClient[v1.GetPresignedUrlRequest, v1.PresignedUrl](
 			httpClient,
 			baseURL+StorageServiceGetPresignedUrlProcedure,
-			connect.WithSchema(storageServiceMethods.ByName("GetPresignedUrl")),
+			connect.WithSchema(storageServiceGetPresignedUrlMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		deleteObject: connect.NewClient[v1.DeleteObjectRequest, v1.DeleteObjectResponse](
 			httpClient,
 			baseURL+StorageServiceDeleteObjectProcedure,
-			connect.WithSchema(storageServiceMethods.ByName("DeleteObject")),
+			connect.WithSchema(storageServiceDeleteObjectMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -186,47 +197,46 @@ type StorageServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewStorageServiceHandler(svc StorageServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	storageServiceMethods := v1.File_proto_localstack_storage_v1_storage_proto.Services().ByName("StorageService").Methods()
 	storageServiceListBucketsHandler := connect.NewUnaryHandler(
 		StorageServiceListBucketsProcedure,
 		svc.ListBuckets,
-		connect.WithSchema(storageServiceMethods.ByName("ListBuckets")),
+		connect.WithSchema(storageServiceListBucketsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	storageServiceCreateBucketHandler := connect.NewUnaryHandler(
 		StorageServiceCreateBucketProcedure,
 		svc.CreateBucket,
-		connect.WithSchema(storageServiceMethods.ByName("CreateBucket")),
+		connect.WithSchema(storageServiceCreateBucketMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	storageServiceDeleteBucketHandler := connect.NewUnaryHandler(
 		StorageServiceDeleteBucketProcedure,
 		svc.DeleteBucket,
-		connect.WithSchema(storageServiceMethods.ByName("DeleteBucket")),
+		connect.WithSchema(storageServiceDeleteBucketMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	storageServiceListObjectsHandler := connect.NewUnaryHandler(
 		StorageServiceListObjectsProcedure,
 		svc.ListObjects,
-		connect.WithSchema(storageServiceMethods.ByName("ListObjects")),
+		connect.WithSchema(storageServiceListObjectsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	storageServiceGetObjectHandler := connect.NewUnaryHandler(
 		StorageServiceGetObjectProcedure,
 		svc.GetObject,
-		connect.WithSchema(storageServiceMethods.ByName("GetObject")),
+		connect.WithSchema(storageServiceGetObjectMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	storageServiceGetPresignedUrlHandler := connect.NewUnaryHandler(
 		StorageServiceGetPresignedUrlProcedure,
 		svc.GetPresignedUrl,
-		connect.WithSchema(storageServiceMethods.ByName("GetPresignedUrl")),
+		connect.WithSchema(storageServiceGetPresignedUrlMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	storageServiceDeleteObjectHandler := connect.NewUnaryHandler(
 		StorageServiceDeleteObjectProcedure,
 		svc.DeleteObject,
-		connect.WithSchema(storageServiceMethods.ByName("DeleteObject")),
+		connect.WithSchema(storageServiceDeleteObjectMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/localstack.storage.v1.StorageService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

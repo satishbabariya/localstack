@@ -51,6 +51,18 @@ const (
 	QueueServiceStreamJobsProcedure = "/localstack.queue.v1.QueueService/StreamJobs"
 )
 
+// These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
+var (
+	queueServiceServiceDescriptor           = v1.File_proto_localstack_queue_v1_queue_proto.Services().ByName("QueueService")
+	queueServiceListQueuesMethodDescriptor  = queueServiceServiceDescriptor.Methods().ByName("ListQueues")
+	queueServiceCreateQueueMethodDescriptor = queueServiceServiceDescriptor.Methods().ByName("CreateQueue")
+	queueServiceDeleteQueueMethodDescriptor = queueServiceServiceDescriptor.Methods().ByName("DeleteQueue")
+	queueServiceEnqueueMethodDescriptor     = queueServiceServiceDescriptor.Methods().ByName("Enqueue")
+	queueServiceListJobsMethodDescriptor    = queueServiceServiceDescriptor.Methods().ByName("ListJobs")
+	queueServiceGetJobMethodDescriptor      = queueServiceServiceDescriptor.Methods().ByName("GetJob")
+	queueServiceStreamJobsMethodDescriptor  = queueServiceServiceDescriptor.Methods().ByName("StreamJobs")
+)
+
 // QueueServiceClient is a client for the localstack.queue.v1.QueueService service.
 type QueueServiceClient interface {
 	ListQueues(context.Context, *connect.Request[v1.ListQueuesRequest]) (*connect.Response[v1.ListQueuesResponse], error)
@@ -71,48 +83,47 @@ type QueueServiceClient interface {
 // http://api.acme.com or https://acme.com/grpc).
 func NewQueueServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) QueueServiceClient {
 	baseURL = strings.TrimRight(baseURL, "/")
-	queueServiceMethods := v1.File_proto_localstack_queue_v1_queue_proto.Services().ByName("QueueService").Methods()
 	return &queueServiceClient{
 		listQueues: connect.NewClient[v1.ListQueuesRequest, v1.ListQueuesResponse](
 			httpClient,
 			baseURL+QueueServiceListQueuesProcedure,
-			connect.WithSchema(queueServiceMethods.ByName("ListQueues")),
+			connect.WithSchema(queueServiceListQueuesMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		createQueue: connect.NewClient[v1.CreateQueueRequest, v1.Queue](
 			httpClient,
 			baseURL+QueueServiceCreateQueueProcedure,
-			connect.WithSchema(queueServiceMethods.ByName("CreateQueue")),
+			connect.WithSchema(queueServiceCreateQueueMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		deleteQueue: connect.NewClient[v1.DeleteQueueRequest, v1.DeleteQueueResponse](
 			httpClient,
 			baseURL+QueueServiceDeleteQueueProcedure,
-			connect.WithSchema(queueServiceMethods.ByName("DeleteQueue")),
+			connect.WithSchema(queueServiceDeleteQueueMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		enqueue: connect.NewClient[v1.EnqueueRequest, v1.Job](
 			httpClient,
 			baseURL+QueueServiceEnqueueProcedure,
-			connect.WithSchema(queueServiceMethods.ByName("Enqueue")),
+			connect.WithSchema(queueServiceEnqueueMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		listJobs: connect.NewClient[v1.ListJobsRequest, v1.ListJobsResponse](
 			httpClient,
 			baseURL+QueueServiceListJobsProcedure,
-			connect.WithSchema(queueServiceMethods.ByName("ListJobs")),
+			connect.WithSchema(queueServiceListJobsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getJob: connect.NewClient[v1.GetJobRequest, v1.Job](
 			httpClient,
 			baseURL+QueueServiceGetJobProcedure,
-			connect.WithSchema(queueServiceMethods.ByName("GetJob")),
+			connect.WithSchema(queueServiceGetJobMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		streamJobs: connect.NewClient[v1.StreamJobsRequest, v1.Job](
 			httpClient,
 			baseURL+QueueServiceStreamJobsProcedure,
-			connect.WithSchema(queueServiceMethods.ByName("StreamJobs")),
+			connect.WithSchema(queueServiceStreamJobsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -181,47 +192,46 @@ type QueueServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewQueueServiceHandler(svc QueueServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	queueServiceMethods := v1.File_proto_localstack_queue_v1_queue_proto.Services().ByName("QueueService").Methods()
 	queueServiceListQueuesHandler := connect.NewUnaryHandler(
 		QueueServiceListQueuesProcedure,
 		svc.ListQueues,
-		connect.WithSchema(queueServiceMethods.ByName("ListQueues")),
+		connect.WithSchema(queueServiceListQueuesMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	queueServiceCreateQueueHandler := connect.NewUnaryHandler(
 		QueueServiceCreateQueueProcedure,
 		svc.CreateQueue,
-		connect.WithSchema(queueServiceMethods.ByName("CreateQueue")),
+		connect.WithSchema(queueServiceCreateQueueMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	queueServiceDeleteQueueHandler := connect.NewUnaryHandler(
 		QueueServiceDeleteQueueProcedure,
 		svc.DeleteQueue,
-		connect.WithSchema(queueServiceMethods.ByName("DeleteQueue")),
+		connect.WithSchema(queueServiceDeleteQueueMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	queueServiceEnqueueHandler := connect.NewUnaryHandler(
 		QueueServiceEnqueueProcedure,
 		svc.Enqueue,
-		connect.WithSchema(queueServiceMethods.ByName("Enqueue")),
+		connect.WithSchema(queueServiceEnqueueMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	queueServiceListJobsHandler := connect.NewUnaryHandler(
 		QueueServiceListJobsProcedure,
 		svc.ListJobs,
-		connect.WithSchema(queueServiceMethods.ByName("ListJobs")),
+		connect.WithSchema(queueServiceListJobsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	queueServiceGetJobHandler := connect.NewUnaryHandler(
 		QueueServiceGetJobProcedure,
 		svc.GetJob,
-		connect.WithSchema(queueServiceMethods.ByName("GetJob")),
+		connect.WithSchema(queueServiceGetJobMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	queueServiceStreamJobsHandler := connect.NewServerStreamHandler(
 		QueueServiceStreamJobsProcedure,
 		svc.StreamJobs,
-		connect.WithSchema(queueServiceMethods.ByName("StreamJobs")),
+		connect.WithSchema(queueServiceStreamJobsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/localstack.queue.v1.QueueService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

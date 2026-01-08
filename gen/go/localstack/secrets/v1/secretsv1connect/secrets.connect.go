@@ -47,6 +47,15 @@ const (
 	SecretsServiceDeleteSecretProcedure = "/localstack.secrets.v1.SecretsService/DeleteSecret"
 )
 
+// These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
+var (
+	secretsServiceServiceDescriptor            = v1.File_proto_localstack_secrets_v1_secrets_proto.Services().ByName("SecretsService")
+	secretsServiceListSecretsMethodDescriptor  = secretsServiceServiceDescriptor.Methods().ByName("ListSecrets")
+	secretsServiceGetSecretMethodDescriptor    = secretsServiceServiceDescriptor.Methods().ByName("GetSecret")
+	secretsServiceSetSecretMethodDescriptor    = secretsServiceServiceDescriptor.Methods().ByName("SetSecret")
+	secretsServiceDeleteSecretMethodDescriptor = secretsServiceServiceDescriptor.Methods().ByName("DeleteSecret")
+)
+
 // SecretsServiceClient is a client for the localstack.secrets.v1.SecretsService service.
 type SecretsServiceClient interface {
 	ListSecrets(context.Context, *connect.Request[v1.ListSecretsRequest]) (*connect.Response[v1.ListSecretsResponse], error)
@@ -64,30 +73,29 @@ type SecretsServiceClient interface {
 // http://api.acme.com or https://acme.com/grpc).
 func NewSecretsServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) SecretsServiceClient {
 	baseURL = strings.TrimRight(baseURL, "/")
-	secretsServiceMethods := v1.File_proto_localstack_secrets_v1_secrets_proto.Services().ByName("SecretsService").Methods()
 	return &secretsServiceClient{
 		listSecrets: connect.NewClient[v1.ListSecretsRequest, v1.ListSecretsResponse](
 			httpClient,
 			baseURL+SecretsServiceListSecretsProcedure,
-			connect.WithSchema(secretsServiceMethods.ByName("ListSecrets")),
+			connect.WithSchema(secretsServiceListSecretsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getSecret: connect.NewClient[v1.GetSecretRequest, v1.Secret](
 			httpClient,
 			baseURL+SecretsServiceGetSecretProcedure,
-			connect.WithSchema(secretsServiceMethods.ByName("GetSecret")),
+			connect.WithSchema(secretsServiceGetSecretMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		setSecret: connect.NewClient[v1.SetSecretRequest, v1.Secret](
 			httpClient,
 			baseURL+SecretsServiceSetSecretProcedure,
-			connect.WithSchema(secretsServiceMethods.ByName("SetSecret")),
+			connect.WithSchema(secretsServiceSetSecretMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		deleteSecret: connect.NewClient[v1.DeleteSecretRequest, v1.DeleteSecretResponse](
 			httpClient,
 			baseURL+SecretsServiceDeleteSecretProcedure,
-			connect.WithSchema(secretsServiceMethods.ByName("DeleteSecret")),
+			connect.WithSchema(secretsServiceDeleteSecretMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -135,29 +143,28 @@ type SecretsServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewSecretsServiceHandler(svc SecretsServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	secretsServiceMethods := v1.File_proto_localstack_secrets_v1_secrets_proto.Services().ByName("SecretsService").Methods()
 	secretsServiceListSecretsHandler := connect.NewUnaryHandler(
 		SecretsServiceListSecretsProcedure,
 		svc.ListSecrets,
-		connect.WithSchema(secretsServiceMethods.ByName("ListSecrets")),
+		connect.WithSchema(secretsServiceListSecretsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	secretsServiceGetSecretHandler := connect.NewUnaryHandler(
 		SecretsServiceGetSecretProcedure,
 		svc.GetSecret,
-		connect.WithSchema(secretsServiceMethods.ByName("GetSecret")),
+		connect.WithSchema(secretsServiceGetSecretMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	secretsServiceSetSecretHandler := connect.NewUnaryHandler(
 		SecretsServiceSetSecretProcedure,
 		svc.SetSecret,
-		connect.WithSchema(secretsServiceMethods.ByName("SetSecret")),
+		connect.WithSchema(secretsServiceSetSecretMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	secretsServiceDeleteSecretHandler := connect.NewUnaryHandler(
 		SecretsServiceDeleteSecretProcedure,
 		svc.DeleteSecret,
-		connect.WithSchema(secretsServiceMethods.ByName("DeleteSecret")),
+		connect.WithSchema(secretsServiceDeleteSecretMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/localstack.secrets.v1.SecretsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

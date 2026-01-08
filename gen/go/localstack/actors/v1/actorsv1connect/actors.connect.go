@@ -54,6 +54,19 @@ const (
 	ActorServiceInvokeProcedure = "/localstack.actors.v1.ActorService/Invoke"
 )
 
+// These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
+var (
+	actorServiceServiceDescriptor                = v1.File_proto_localstack_actors_v1_actors_proto.Services().ByName("ActorService")
+	actorServiceListActorClassesMethodDescriptor = actorServiceServiceDescriptor.Methods().ByName("ListActorClasses")
+	actorServiceListActorsMethodDescriptor       = actorServiceServiceDescriptor.Methods().ByName("ListActors")
+	actorServiceGetActorMethodDescriptor         = actorServiceServiceDescriptor.Methods().ByName("GetActor")
+	actorServiceDeleteActorMethodDescriptor      = actorServiceServiceDescriptor.Methods().ByName("DeleteActor")
+	actorServiceGetStateMethodDescriptor         = actorServiceServiceDescriptor.Methods().ByName("GetState")
+	actorServiceSetStateMethodDescriptor         = actorServiceServiceDescriptor.Methods().ByName("SetState")
+	actorServiceDeleteStateMethodDescriptor      = actorServiceServiceDescriptor.Methods().ByName("DeleteState")
+	actorServiceInvokeMethodDescriptor           = actorServiceServiceDescriptor.Methods().ByName("Invoke")
+)
+
 // ActorServiceClient is a client for the localstack.actors.v1.ActorService service.
 type ActorServiceClient interface {
 	ListActorClasses(context.Context, *connect.Request[v1.ListActorClassesRequest]) (*connect.Response[v1.ListActorClassesResponse], error)
@@ -75,54 +88,53 @@ type ActorServiceClient interface {
 // http://api.acme.com or https://acme.com/grpc).
 func NewActorServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) ActorServiceClient {
 	baseURL = strings.TrimRight(baseURL, "/")
-	actorServiceMethods := v1.File_proto_localstack_actors_v1_actors_proto.Services().ByName("ActorService").Methods()
 	return &actorServiceClient{
 		listActorClasses: connect.NewClient[v1.ListActorClassesRequest, v1.ListActorClassesResponse](
 			httpClient,
 			baseURL+ActorServiceListActorClassesProcedure,
-			connect.WithSchema(actorServiceMethods.ByName("ListActorClasses")),
+			connect.WithSchema(actorServiceListActorClassesMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		listActors: connect.NewClient[v1.ListActorsRequest, v1.ListActorsResponse](
 			httpClient,
 			baseURL+ActorServiceListActorsProcedure,
-			connect.WithSchema(actorServiceMethods.ByName("ListActors")),
+			connect.WithSchema(actorServiceListActorsMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getActor: connect.NewClient[v1.GetActorRequest, v1.Actor](
 			httpClient,
 			baseURL+ActorServiceGetActorProcedure,
-			connect.WithSchema(actorServiceMethods.ByName("GetActor")),
+			connect.WithSchema(actorServiceGetActorMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		deleteActor: connect.NewClient[v1.DeleteActorRequest, v1.DeleteActorResponse](
 			httpClient,
 			baseURL+ActorServiceDeleteActorProcedure,
-			connect.WithSchema(actorServiceMethods.ByName("DeleteActor")),
+			connect.WithSchema(actorServiceDeleteActorMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getState: connect.NewClient[v1.GetStateRequest, v1.GetStateResponse](
 			httpClient,
 			baseURL+ActorServiceGetStateProcedure,
-			connect.WithSchema(actorServiceMethods.ByName("GetState")),
+			connect.WithSchema(actorServiceGetStateMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		setState: connect.NewClient[v1.SetStateRequest, v1.SetStateResponse](
 			httpClient,
 			baseURL+ActorServiceSetStateProcedure,
-			connect.WithSchema(actorServiceMethods.ByName("SetState")),
+			connect.WithSchema(actorServiceSetStateMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		deleteState: connect.NewClient[v1.DeleteStateRequest, v1.DeleteStateResponse](
 			httpClient,
 			baseURL+ActorServiceDeleteStateProcedure,
-			connect.WithSchema(actorServiceMethods.ByName("DeleteState")),
+			connect.WithSchema(actorServiceDeleteStateMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		invoke: connect.NewClient[v1.InvokeRequest, v1.InvokeResponse](
 			httpClient,
 			baseURL+ActorServiceInvokeProcedure,
-			connect.WithSchema(actorServiceMethods.ByName("Invoke")),
+			connect.WithSchema(actorServiceInvokeMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -198,53 +210,52 @@ type ActorServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewActorServiceHandler(svc ActorServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	actorServiceMethods := v1.File_proto_localstack_actors_v1_actors_proto.Services().ByName("ActorService").Methods()
 	actorServiceListActorClassesHandler := connect.NewUnaryHandler(
 		ActorServiceListActorClassesProcedure,
 		svc.ListActorClasses,
-		connect.WithSchema(actorServiceMethods.ByName("ListActorClasses")),
+		connect.WithSchema(actorServiceListActorClassesMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	actorServiceListActorsHandler := connect.NewUnaryHandler(
 		ActorServiceListActorsProcedure,
 		svc.ListActors,
-		connect.WithSchema(actorServiceMethods.ByName("ListActors")),
+		connect.WithSchema(actorServiceListActorsMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	actorServiceGetActorHandler := connect.NewUnaryHandler(
 		ActorServiceGetActorProcedure,
 		svc.GetActor,
-		connect.WithSchema(actorServiceMethods.ByName("GetActor")),
+		connect.WithSchema(actorServiceGetActorMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	actorServiceDeleteActorHandler := connect.NewUnaryHandler(
 		ActorServiceDeleteActorProcedure,
 		svc.DeleteActor,
-		connect.WithSchema(actorServiceMethods.ByName("DeleteActor")),
+		connect.WithSchema(actorServiceDeleteActorMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	actorServiceGetStateHandler := connect.NewUnaryHandler(
 		ActorServiceGetStateProcedure,
 		svc.GetState,
-		connect.WithSchema(actorServiceMethods.ByName("GetState")),
+		connect.WithSchema(actorServiceGetStateMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	actorServiceSetStateHandler := connect.NewUnaryHandler(
 		ActorServiceSetStateProcedure,
 		svc.SetState,
-		connect.WithSchema(actorServiceMethods.ByName("SetState")),
+		connect.WithSchema(actorServiceSetStateMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	actorServiceDeleteStateHandler := connect.NewUnaryHandler(
 		ActorServiceDeleteStateProcedure,
 		svc.DeleteState,
-		connect.WithSchema(actorServiceMethods.ByName("DeleteState")),
+		connect.WithSchema(actorServiceDeleteStateMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	actorServiceInvokeHandler := connect.NewUnaryHandler(
 		ActorServiceInvokeProcedure,
 		svc.Invoke,
-		connect.WithSchema(actorServiceMethods.ByName("Invoke")),
+		connect.WithSchema(actorServiceInvokeMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/localstack.actors.v1.ActorService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

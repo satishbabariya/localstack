@@ -53,6 +53,17 @@ const (
 	ServiceRegistryStreamHealthProcedure = "/localstack.services.v1.ServiceRegistry/StreamHealth"
 )
 
+// These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
+var (
+	serviceRegistryServiceDescriptor                 = v1.File_proto_localstack_services_v1_services_proto.Services().ByName("ServiceRegistry")
+	serviceRegistryListServicesMethodDescriptor      = serviceRegistryServiceDescriptor.Methods().ByName("ListServices")
+	serviceRegistryRegisterServiceMethodDescriptor   = serviceRegistryServiceDescriptor.Methods().ByName("RegisterService")
+	serviceRegistryGetServiceMethodDescriptor        = serviceRegistryServiceDescriptor.Methods().ByName("GetService")
+	serviceRegistryDeregisterServiceMethodDescriptor = serviceRegistryServiceDescriptor.Methods().ByName("DeregisterService")
+	serviceRegistryGetHealthMethodDescriptor         = serviceRegistryServiceDescriptor.Methods().ByName("GetHealth")
+	serviceRegistryStreamHealthMethodDescriptor      = serviceRegistryServiceDescriptor.Methods().ByName("StreamHealth")
+)
+
 // ServiceRegistryClient is a client for the localstack.services.v1.ServiceRegistry service.
 type ServiceRegistryClient interface {
 	ListServices(context.Context, *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.ListServicesResponse], error)
@@ -72,42 +83,41 @@ type ServiceRegistryClient interface {
 // http://api.acme.com or https://acme.com/grpc).
 func NewServiceRegistryClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) ServiceRegistryClient {
 	baseURL = strings.TrimRight(baseURL, "/")
-	serviceRegistryMethods := v1.File_proto_localstack_services_v1_services_proto.Services().ByName("ServiceRegistry").Methods()
 	return &serviceRegistryClient{
 		listServices: connect.NewClient[v1.ListServicesRequest, v1.ListServicesResponse](
 			httpClient,
 			baseURL+ServiceRegistryListServicesProcedure,
-			connect.WithSchema(serviceRegistryMethods.ByName("ListServices")),
+			connect.WithSchema(serviceRegistryListServicesMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		registerService: connect.NewClient[v1.RegisterServiceRequest, v1.Service](
 			httpClient,
 			baseURL+ServiceRegistryRegisterServiceProcedure,
-			connect.WithSchema(serviceRegistryMethods.ByName("RegisterService")),
+			connect.WithSchema(serviceRegistryRegisterServiceMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getService: connect.NewClient[v1.GetServiceRequest, v1.Service](
 			httpClient,
 			baseURL+ServiceRegistryGetServiceProcedure,
-			connect.WithSchema(serviceRegistryMethods.ByName("GetService")),
+			connect.WithSchema(serviceRegistryGetServiceMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		deregisterService: connect.NewClient[v1.DeregisterServiceRequest, v1.DeregisterServiceResponse](
 			httpClient,
 			baseURL+ServiceRegistryDeregisterServiceProcedure,
-			connect.WithSchema(serviceRegistryMethods.ByName("DeregisterService")),
+			connect.WithSchema(serviceRegistryDeregisterServiceMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		getHealth: connect.NewClient[v1.GetHealthRequest, v1.HealthStatus](
 			httpClient,
 			baseURL+ServiceRegistryGetHealthProcedure,
-			connect.WithSchema(serviceRegistryMethods.ByName("GetHealth")),
+			connect.WithSchema(serviceRegistryGetHealthMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		streamHealth: connect.NewClient[v1.StreamHealthRequest, v1.HealthStatus](
 			httpClient,
 			baseURL+ServiceRegistryStreamHealthProcedure,
-			connect.WithSchema(serviceRegistryMethods.ByName("StreamHealth")),
+			connect.WithSchema(serviceRegistryStreamHealthMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -170,41 +180,40 @@ type ServiceRegistryHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewServiceRegistryHandler(svc ServiceRegistryHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	serviceRegistryMethods := v1.File_proto_localstack_services_v1_services_proto.Services().ByName("ServiceRegistry").Methods()
 	serviceRegistryListServicesHandler := connect.NewUnaryHandler(
 		ServiceRegistryListServicesProcedure,
 		svc.ListServices,
-		connect.WithSchema(serviceRegistryMethods.ByName("ListServices")),
+		connect.WithSchema(serviceRegistryListServicesMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	serviceRegistryRegisterServiceHandler := connect.NewUnaryHandler(
 		ServiceRegistryRegisterServiceProcedure,
 		svc.RegisterService,
-		connect.WithSchema(serviceRegistryMethods.ByName("RegisterService")),
+		connect.WithSchema(serviceRegistryRegisterServiceMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	serviceRegistryGetServiceHandler := connect.NewUnaryHandler(
 		ServiceRegistryGetServiceProcedure,
 		svc.GetService,
-		connect.WithSchema(serviceRegistryMethods.ByName("GetService")),
+		connect.WithSchema(serviceRegistryGetServiceMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	serviceRegistryDeregisterServiceHandler := connect.NewUnaryHandler(
 		ServiceRegistryDeregisterServiceProcedure,
 		svc.DeregisterService,
-		connect.WithSchema(serviceRegistryMethods.ByName("DeregisterService")),
+		connect.WithSchema(serviceRegistryDeregisterServiceMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	serviceRegistryGetHealthHandler := connect.NewUnaryHandler(
 		ServiceRegistryGetHealthProcedure,
 		svc.GetHealth,
-		connect.WithSchema(serviceRegistryMethods.ByName("GetHealth")),
+		connect.WithSchema(serviceRegistryGetHealthMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	serviceRegistryStreamHealthHandler := connect.NewServerStreamHandler(
 		ServiceRegistryStreamHealthProcedure,
 		svc.StreamHealth,
-		connect.WithSchema(serviceRegistryMethods.ByName("StreamHealth")),
+		connect.WithSchema(serviceRegistryStreamHealthMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/localstack.services.v1.ServiceRegistry/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

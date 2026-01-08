@@ -143,6 +143,9 @@ func run() error {
 
 	// Status stream (SSE)
 	mux.HandleFunc("/status/stream", func(w http.ResponseWriter, r *http.Request) {
+		slog.Info("SSE Client connected", "remote_addr", r.RemoteAddr, "path", "/status/stream")
+		defer slog.Info("SSE Client disconnected", "remote_addr", r.RemoteAddr, "path", "/status/stream")
+
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("Connection", "keep-alive")
