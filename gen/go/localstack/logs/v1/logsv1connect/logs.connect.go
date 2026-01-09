@@ -39,13 +39,6 @@ const (
 	LogsServiceStreamLogsProcedure = "/localstack.logs.v1.LogsService/StreamLogs"
 )
 
-// These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
-var (
-	logsServiceServiceDescriptor          = v1.File_proto_localstack_logs_v1_logs_proto.Services().ByName("LogsService")
-	logsServiceQueryLogsMethodDescriptor  = logsServiceServiceDescriptor.Methods().ByName("QueryLogs")
-	logsServiceStreamLogsMethodDescriptor = logsServiceServiceDescriptor.Methods().ByName("StreamLogs")
-)
-
 // LogsServiceClient is a client for the localstack.logs.v1.LogsService service.
 type LogsServiceClient interface {
 	QueryLogs(context.Context, *connect.Request[v1.QueryLogsRequest]) (*connect.Response[v1.QueryLogsResponse], error)
@@ -61,17 +54,18 @@ type LogsServiceClient interface {
 // http://api.acme.com or https://acme.com/grpc).
 func NewLogsServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) LogsServiceClient {
 	baseURL = strings.TrimRight(baseURL, "/")
+	logsServiceMethods := v1.File_proto_localstack_logs_v1_logs_proto.Services().ByName("LogsService").Methods()
 	return &logsServiceClient{
 		queryLogs: connect.NewClient[v1.QueryLogsRequest, v1.QueryLogsResponse](
 			httpClient,
 			baseURL+LogsServiceQueryLogsProcedure,
-			connect.WithSchema(logsServiceQueryLogsMethodDescriptor),
+			connect.WithSchema(logsServiceMethods.ByName("QueryLogs")),
 			connect.WithClientOptions(opts...),
 		),
 		streamLogs: connect.NewClient[v1.StreamLogsRequest, v1.LogEntry](
 			httpClient,
 			baseURL+LogsServiceStreamLogsProcedure,
-			connect.WithSchema(logsServiceStreamLogsMethodDescriptor),
+			connect.WithSchema(logsServiceMethods.ByName("StreamLogs")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -105,16 +99,17 @@ type LogsServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewLogsServiceHandler(svc LogsServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	logsServiceMethods := v1.File_proto_localstack_logs_v1_logs_proto.Services().ByName("LogsService").Methods()
 	logsServiceQueryLogsHandler := connect.NewUnaryHandler(
 		LogsServiceQueryLogsProcedure,
 		svc.QueryLogs,
-		connect.WithSchema(logsServiceQueryLogsMethodDescriptor),
+		connect.WithSchema(logsServiceMethods.ByName("QueryLogs")),
 		connect.WithHandlerOptions(opts...),
 	)
 	logsServiceStreamLogsHandler := connect.NewServerStreamHandler(
 		LogsServiceStreamLogsProcedure,
 		svc.StreamLogs,
-		connect.WithSchema(logsServiceStreamLogsMethodDescriptor),
+		connect.WithSchema(logsServiceMethods.ByName("StreamLogs")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/localstack.logs.v1.LogsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -28,6 +28,11 @@ func New(cfg *config.RedisConfig) *RedisProvider {
 	}
 }
 
+// Client returns the underlying Redis client for sharing with other providers
+func (p *RedisProvider) Client() *redis.Client {
+	return p.client
+}
+
 func (p *RedisProvider) Name() string {
 	return "redis"
 }

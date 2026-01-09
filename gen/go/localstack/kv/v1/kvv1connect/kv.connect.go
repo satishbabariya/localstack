@@ -52,18 +52,6 @@ const (
 	KVServiceDeleteKeyProcedure = "/localstack.kv.v1.KVService/DeleteKey"
 )
 
-// These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
-var (
-	kVServiceServiceDescriptor               = v1.File_proto_localstack_kv_v1_kv_proto.Services().ByName("KVService")
-	kVServiceListNamespacesMethodDescriptor  = kVServiceServiceDescriptor.Methods().ByName("ListNamespaces")
-	kVServiceCreateNamespaceMethodDescriptor = kVServiceServiceDescriptor.Methods().ByName("CreateNamespace")
-	kVServiceDeleteNamespaceMethodDescriptor = kVServiceServiceDescriptor.Methods().ByName("DeleteNamespace")
-	kVServiceListKeysMethodDescriptor        = kVServiceServiceDescriptor.Methods().ByName("ListKeys")
-	kVServiceGetKeyMethodDescriptor          = kVServiceServiceDescriptor.Methods().ByName("GetKey")
-	kVServiceSetKeyMethodDescriptor          = kVServiceServiceDescriptor.Methods().ByName("SetKey")
-	kVServiceDeleteKeyMethodDescriptor       = kVServiceServiceDescriptor.Methods().ByName("DeleteKey")
-)
-
 // KVServiceClient is a client for the localstack.kv.v1.KVService service.
 type KVServiceClient interface {
 	ListNamespaces(context.Context, *connect.Request[v1.ListNamespacesRequest]) (*connect.Response[v1.ListNamespacesResponse], error)
@@ -84,47 +72,48 @@ type KVServiceClient interface {
 // http://api.acme.com or https://acme.com/grpc).
 func NewKVServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) KVServiceClient {
 	baseURL = strings.TrimRight(baseURL, "/")
+	kVServiceMethods := v1.File_proto_localstack_kv_v1_kv_proto.Services().ByName("KVService").Methods()
 	return &kVServiceClient{
 		listNamespaces: connect.NewClient[v1.ListNamespacesRequest, v1.ListNamespacesResponse](
 			httpClient,
 			baseURL+KVServiceListNamespacesProcedure,
-			connect.WithSchema(kVServiceListNamespacesMethodDescriptor),
+			connect.WithSchema(kVServiceMethods.ByName("ListNamespaces")),
 			connect.WithClientOptions(opts...),
 		),
 		createNamespace: connect.NewClient[v1.CreateNamespaceRequest, v1.Namespace](
 			httpClient,
 			baseURL+KVServiceCreateNamespaceProcedure,
-			connect.WithSchema(kVServiceCreateNamespaceMethodDescriptor),
+			connect.WithSchema(kVServiceMethods.ByName("CreateNamespace")),
 			connect.WithClientOptions(opts...),
 		),
 		deleteNamespace: connect.NewClient[v1.DeleteNamespaceRequest, v1.DeleteNamespaceResponse](
 			httpClient,
 			baseURL+KVServiceDeleteNamespaceProcedure,
-			connect.WithSchema(kVServiceDeleteNamespaceMethodDescriptor),
+			connect.WithSchema(kVServiceMethods.ByName("DeleteNamespace")),
 			connect.WithClientOptions(opts...),
 		),
 		listKeys: connect.NewClient[v1.ListKeysRequest, v1.ListKeysResponse](
 			httpClient,
 			baseURL+KVServiceListKeysProcedure,
-			connect.WithSchema(kVServiceListKeysMethodDescriptor),
+			connect.WithSchema(kVServiceMethods.ByName("ListKeys")),
 			connect.WithClientOptions(opts...),
 		),
 		getKey: connect.NewClient[v1.GetKeyRequest, v1.KeyValue](
 			httpClient,
 			baseURL+KVServiceGetKeyProcedure,
-			connect.WithSchema(kVServiceGetKeyMethodDescriptor),
+			connect.WithSchema(kVServiceMethods.ByName("GetKey")),
 			connect.WithClientOptions(opts...),
 		),
 		setKey: connect.NewClient[v1.SetKeyRequest, v1.KeyValue](
 			httpClient,
 			baseURL+KVServiceSetKeyProcedure,
-			connect.WithSchema(kVServiceSetKeyMethodDescriptor),
+			connect.WithSchema(kVServiceMethods.ByName("SetKey")),
 			connect.WithClientOptions(opts...),
 		),
 		deleteKey: connect.NewClient[v1.DeleteKeyRequest, v1.DeleteKeyResponse](
 			httpClient,
 			baseURL+KVServiceDeleteKeyProcedure,
-			connect.WithSchema(kVServiceDeleteKeyMethodDescriptor),
+			connect.WithSchema(kVServiceMethods.ByName("DeleteKey")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -193,46 +182,47 @@ type KVServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewKVServiceHandler(svc KVServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	kVServiceMethods := v1.File_proto_localstack_kv_v1_kv_proto.Services().ByName("KVService").Methods()
 	kVServiceListNamespacesHandler := connect.NewUnaryHandler(
 		KVServiceListNamespacesProcedure,
 		svc.ListNamespaces,
-		connect.WithSchema(kVServiceListNamespacesMethodDescriptor),
+		connect.WithSchema(kVServiceMethods.ByName("ListNamespaces")),
 		connect.WithHandlerOptions(opts...),
 	)
 	kVServiceCreateNamespaceHandler := connect.NewUnaryHandler(
 		KVServiceCreateNamespaceProcedure,
 		svc.CreateNamespace,
-		connect.WithSchema(kVServiceCreateNamespaceMethodDescriptor),
+		connect.WithSchema(kVServiceMethods.ByName("CreateNamespace")),
 		connect.WithHandlerOptions(opts...),
 	)
 	kVServiceDeleteNamespaceHandler := connect.NewUnaryHandler(
 		KVServiceDeleteNamespaceProcedure,
 		svc.DeleteNamespace,
-		connect.WithSchema(kVServiceDeleteNamespaceMethodDescriptor),
+		connect.WithSchema(kVServiceMethods.ByName("DeleteNamespace")),
 		connect.WithHandlerOptions(opts...),
 	)
 	kVServiceListKeysHandler := connect.NewUnaryHandler(
 		KVServiceListKeysProcedure,
 		svc.ListKeys,
-		connect.WithSchema(kVServiceListKeysMethodDescriptor),
+		connect.WithSchema(kVServiceMethods.ByName("ListKeys")),
 		connect.WithHandlerOptions(opts...),
 	)
 	kVServiceGetKeyHandler := connect.NewUnaryHandler(
 		KVServiceGetKeyProcedure,
 		svc.GetKey,
-		connect.WithSchema(kVServiceGetKeyMethodDescriptor),
+		connect.WithSchema(kVServiceMethods.ByName("GetKey")),
 		connect.WithHandlerOptions(opts...),
 	)
 	kVServiceSetKeyHandler := connect.NewUnaryHandler(
 		KVServiceSetKeyProcedure,
 		svc.SetKey,
-		connect.WithSchema(kVServiceSetKeyMethodDescriptor),
+		connect.WithSchema(kVServiceMethods.ByName("SetKey")),
 		connect.WithHandlerOptions(opts...),
 	)
 	kVServiceDeleteKeyHandler := connect.NewUnaryHandler(
 		KVServiceDeleteKeyProcedure,
 		svc.DeleteKey,
-		connect.WithSchema(kVServiceDeleteKeyMethodDescriptor),
+		connect.WithSchema(kVServiceMethods.ByName("DeleteKey")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/localstack.kv.v1.KVService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

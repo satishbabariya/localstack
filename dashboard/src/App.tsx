@@ -5,7 +5,9 @@ import { Home } from "@/pages/Home";
 import DatabasesExplorer from "@/pages/DatabasesExplorer";
 import KVExplorer from "@/pages/KVExplorer";
 import StorageExplorer from "@/pages/StorageExplorer";
-import LogsPage from "@/pages/Logs";
+import LogsPage from "./pages/Logs";
+import QueuesPage from "./pages/Queues";
+import { PubSubExplorer as PubSubPage } from "./pages/PubSub";
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -28,7 +30,10 @@ function App() {
                         <Route path="databases/*" element={<DatabasesExplorer />} />
                         <Route path="kv" element={<KVExplorer />} />
                         <Route path="storage" element={<StorageExplorer />} />
+                        <Route path="storage" element={<StorageExplorer />} />
                         <Route path="logs" element={<LogsPage />} />
+                        <Route path="queues" element={<QueuesPage />} />
+                        <Route path="pubsub" element={<PubSubPage />} />
                         {/* Fallback for now */}
                         <Route path="*" element={<Home />} />
                     </Route>

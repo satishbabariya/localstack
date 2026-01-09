@@ -6,12 +6,17 @@ import { DatabaseService, TableDataService } from "./gen/proto/localstack/databa
 import { KVService } from "./gen/proto/localstack/kv/v1/kv_connect";
 import { StorageService } from "./gen/proto/localstack/storage/v1/storage_connect";
 import { LogsService } from "./gen/proto/localstack/logs/v1/logs_connect";
+import { QueueService } from "./gen/proto/localstack/queue/v1/queue_connect";
+import { PubSubService } from "./gen/proto/localstack/pubsub/v1/pubsub_connect";
+import { JobStatus } from "./gen/proto/localstack/queue/v1/queue_pb";
 
 const dbClient = createPromiseClient(DatabaseService, transport);
 const tableClient = createPromiseClient(TableDataService, transport);
 const kvClient = createPromiseClient(KVService, transport);
 const storageClient = createPromiseClient(StorageService, transport);
 export const logsClient = createPromiseClient(LogsService, transport);
+const queueClient = createPromiseClient(QueueService, transport);
+const pubsubClient = createPromiseClient(PubSubService, transport);
 
 // Databases
 export function useDatabases() {
@@ -326,3 +331,97 @@ export function useSystemStatus() {
         staleTime: Infinity,
     });
 }
+
+// ==================== Pub/Sub Hooks ====================
+
+export function useTopics() {
+    return useQuery({
+        queryKey: ["topics"],
+        queryFn: () => pubsubClient.listTopics({}),
+    });
+}
+
+export function useCreateTopic() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (name: string) => pubsubClient.createTopic({ name }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["topics"] });
+        },
+    });
+}
+
+export function usePublishMessage() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ topic, payload }: { topic: string; payload: string }) =>
+            pubsubClient.publish({
+                topic,
+                data: new TextEncoder().encode(payload),
+            }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["topics"] });
+        },
+    });
+}
+
+// ==================== Queue Hooks ====================
+
+export function useQueues() {
+    return useQuery({
+        queryKey: ["queues"],
+        queryFn: () => queueClient.listQueues({}),
+    });
+}
+
+export function useCreateQueue() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (name: string) => queueClient.createQueue({ name }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["queues"] });
+        },
+    });
+}
+
+export function useDeleteQueue() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (name: string) => queueClient.deleteQueue({ name }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["queues"] });
+        },
+    });
+}
+
+export function useEnqueue() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ queue, payload }: { queue: string; payload: string }) =>
+            queueClient.enqueue({
+                queue,
+                payload: new TextEncoder().encode(payload),
+            }),
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["jobs", variables.queue] });
+            queryClient.invalidateQueries({ queryKey: ["queues"] }); // Update counts
+        },
+    });
+}
+
+export function useJobs(queue: string, status: JobStatus, limit: number = 50) {
+    return useQuery({
+        queryKey: ["jobs", queue, status],
+        queryFn: () => queueClient.listJobs({ queue, status, limit }),
+        enabled: !!queue,
+    });
+}
+
+export function useJob(queue: string, id: string) {
+    return useQuery({
+        queryKey: ["job", queue, id],
+        queryFn: () => queueClient.getJob({ queue, id }),
+        enabled: !!queue && !!id,
+    });
+}
+

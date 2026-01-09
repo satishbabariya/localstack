@@ -20,6 +20,8 @@ import (
 	"github.com/localstack/localstack/internal/provider/logs"
 	"github.com/localstack/localstack/internal/provider/minio"
 	"github.com/localstack/localstack/internal/provider/postgres"
+	"github.com/localstack/localstack/internal/provider/pubsub"
+	"github.com/localstack/localstack/internal/provider/queue"
 	redisProvider "github.com/localstack/localstack/internal/provider/redis"
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/rs/cors"
@@ -72,6 +74,14 @@ func run() error {
 	if cfg.Redis.Enabled {
 		rd := redisProvider.New(&cfg.Redis)
 		providersList = append(providersList, rd)
+
+		// Queue provider depends on Redis
+		qp := queue.New(rd)
+		providersList = append(providersList, qp)
+
+		// Pub/Sub provider depends on Redis
+		ps := pubsub.New(rd)
+		providersList = append(providersList, ps)
 	} else {
 		slog.Info("Redis provider is disabled")
 	}
@@ -156,6 +166,14 @@ func run() error {
 			"minio": map[string]interface{}{
 				"enabled":   cfg.MinIO.Enabled,
 				"connected": checkProviderConnection(initializedProviders, "minio", context.Background()),
+			},
+			"queue": map[string]interface{}{
+				"enabled":   cfg.Redis.Enabled,
+				"connected": checkProviderConnection(initializedProviders, "queue", context.Background()),
+			},
+			"pubsub": map[string]interface{}{
+				"enabled":   cfg.Redis.Enabled,
+				"connected": checkProviderConnection(initializedProviders, "pubsub", context.Background()),
 			},
 		}
 	}

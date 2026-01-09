@@ -1,0 +1,163 @@
+syntax = "proto3";
+
+package localstack.pubsub.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/localstack/localstack/gen/go/localstack/pubsub/v1;pubsubv1";
+
+// PubSubService provides a provider-agnostic pub/sub messaging system.
+// Supports multiple backends: Redis Streams, Kafka, RabbitMQ, etc.
+service PubSubService {
+  // Topics
+  rpc ListTopics(ListTopicsRequest) returns (ListTopicsResponse);
+  rpc CreateTopic(CreateTopicRequest) returns (Topic);
+  rpc DeleteTopic(DeleteTopicRequest) returns (DeleteTopicResponse);
+  rpc GetTopicInfo(GetTopicInfoRequest) returns (TopicInfo);
+  
+  // Publishing
+  rpc Publish(PublishRequest) returns (PublishResponse);
+  rpc PublishBatch(PublishBatchRequest) returns (PublishBatchResponse);
+  
+  // Consuming
+  rpc Subscribe(SubscribeRequest) returns (stream Message);  // Server streaming for real-time
+  rpc Consume(ConsumeRequest) returns (ConsumeResponse);      // Pull-based for batch processing
+  rpc Acknowledge(AcknowledgeRequest) returns (AcknowledgeResponse);
+  
+  // Consumer Groups
+  rpc CreateConsumerGroup(CreateConsumerGroupRequest) returns (ConsumerGroup);
+  rpc ListConsumerGroups(ListConsumerGroupsRequest) returns (ListConsumerGroupsResponse);
+  rpc DeleteConsumerGroup(DeleteConsumerGroupRequest) returns (DeleteConsumerGroupResponse);
+}
+
+// Topic represents a messaging topic/stream/exchange (provider-specific)
+message Topic {
+  string name = 1;
+  int64 message_count = 2;
+  int32 consumer_count = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+// Message represents a published message
+message Message {
+  string id = 1;              // Provider-specific ID (Redis: 1234567-0, Kafka: offset)
+  string topic = 2;
+  bytes data = 3;
+  map<string, string> headers = 4;  // Optional metadata
+  google.protobuf.Timestamp timestamp = 5;
+}
+
+// TopicInfo contains detailed information about a topic
+message TopicInfo {
+  Topic topic = 1;
+  int64 total_messages = 2;
+  int64 bytes_size = 3;
+  repeated ConsumerGroup consumer_groups = 4;
+}
+
+// ConsumerGroup represents a group of consumers
+message ConsumerGroup {
+  string name = 1;
+  string topic = 2;
+  int32 consumer_count = 3;
+  int64 pending_messages = 4;  // Lag
+  google.protobuf.Timestamp created_at = 5;
+}
+
+// ============================================================================
+// Request/Response Messages
+// ============================================================================
+
+// Topics
+message ListTopicsRequest {}
+
+message ListTopicsResponse {
+  repeated Topic topics = 1;
+}
+
+message CreateTopicRequest {
+  string name = 1;
+}
+
+message DeleteTopicRequest {
+  string name = 1;
+}
+
+message DeleteTopicResponse {}
+
+message GetTopicInfoRequest {
+  string topic = 1;
+}
+
+// Publishing
+message PublishRequest {
+  string topic = 1;
+  bytes data = 2;
+  map<string, string> headers = 3;  // Optional
+}
+
+message PublishResponse {
+  string message_id = 1;  // Provider-specific ID
+}
+
+message PublishBatchRequest {
+  string topic = 1;
+  repeated MessageData messages = 2;
+  
+  message MessageData {
+    bytes data = 1;
+    map<string, string> headers = 2;
+  }
+}
+
+message PublishBatchResponse {
+  repeated string message_ids = 1;
+}
+
+// Consuming
+message SubscribeRequest {
+  string topic = 1;
+  string consumer_group = 2;  // Optional, for consumer group semantics
+  string consumer_name = 3;   // Optional, identifier for this consumer
+}
+
+message ConsumeRequest {
+  string topic = 1;
+  string consumer_group = 2;  // Optional
+  string consumer_name = 3;   // Optional
+  int32 max_messages = 4;     // Max messages to return
+  int64 timeout_ms = 5;       // Block timeout in milliseconds
+}
+
+message ConsumeResponse {
+  repeated Message messages = 1;
+}
+
+message AcknowledgeRequest {
+  string topic = 1;
+  string consumer_group = 2;
+  repeated string message_ids = 3;
+}
+
+message AcknowledgeResponse {}
+
+// Consumer Groups
+message CreateConsumerGroupRequest {
+  string topic = 1;
+  string group_name = 2;
+}
+
+message ListConsumerGroupsRequest {
+  string topic = 1;
+}
+
+message ListConsumerGroupsResponse {
+  repeated ConsumerGroup groups = 1;
+}
+
+message DeleteConsumerGroupRequest {
+  string topic = 1;
+  string group_name = 2;
+}
+
+message DeleteConsumerGroupResponse {}
