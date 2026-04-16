@@ -1,10 +1,10 @@
 module github.com/localstack/localstack
 
-go 1.24.1
+go 1.25.0
 
 require (
 	connectrpc.com/connect v1.19.1
-	github.com/jackc/pgx/v5 v5.8.0
+	github.com/jackc/pgx/v5 v5.9.0
 	github.com/minio/minio-go/v7 v7.0.97
 	github.com/redis/go-redis/v9 v9.17.2
 	github.com/rs/cors v1.11.1
